@@ -9,6 +9,7 @@ from abc import ABC, abstractmethod
 from typing import Iterable
 
 from restoran.bildirim import SiparisGozlemcisi
+from restoran.defter import SiparisDefteri
 from restoran.siparis import GelAlSiparisi, MasaSiparisi, PaketServisSiparisi, Siparis
 
 
@@ -24,6 +25,7 @@ class SiparisOlusturucu(ABC):
         siparis = self.siparis_olustur(musteri)
         for gozlemci in gozlemciler:
             siparis.ekle(gozlemci)
+        SiparisDefteri.ornek().kaydet(siparis)
         return siparis
 
 

@@ -4,6 +4,7 @@
 """
 
 from restoran.bildirim import KuryeBildirimi, MusteriBildirimi, MutfakEkrani
+from restoran.defter import SiparisDefteri
 from restoran.durum import GecersizIslemHatasi
 from restoran.fabrika import GelAlOlusturucu, MasaOlusturucu, PaketServisOlusturucu
 from restoran.indirim import FiyatHesaplayici, KuponIndirimi, OgrenciIndirimi, SaatlikKampanya
@@ -57,6 +58,13 @@ def main() -> None:
     print(f"Ara toplam: {masa.ara_toplam()} TL, ödenecek: {hesaplayici.hesapla(masa)} TL")
     masa.hazirla()
     masa.iptal_et()
+
+    # 4) Gün sonu: bütün siparişler tek defterde (Singleton)
+    baslik("Gün sonu: sipariş defteri")
+    defter = SiparisDefteri.ornek()
+    for siparis in defter.tum_siparisler():
+        print(f"#{siparis.no}  {siparis.tur_adi:<13}{siparis.musteri:<8}{siparis.durum_adi}")
+    print(f"Toplam {len(defter)} sipariş, açık sipariş: {len(defter.aktif_siparisler())}")
 
 
 if __name__ == "__main__":

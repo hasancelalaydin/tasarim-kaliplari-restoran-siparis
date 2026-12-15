@@ -8,14 +8,12 @@ Siparis aynı anda üç kalıpta rol alır:
 
 from __future__ import annotations
 
-import itertools
 from abc import abstractmethod
 from dataclasses import dataclass
 
 from restoran.bildirim import SiparisGozlemcisi, SiparisYayincisi
+from restoran.defter import SiparisDefteri
 from restoran.durum import AlindiDurumu, SiparisDurumu
-
-_siparis_no = itertools.count(1)
 
 
 @dataclass(frozen=True)
@@ -27,7 +25,7 @@ class Urun:
 # [Factory Method] Product · [State] Context · [Observer] ConcreteSubject
 class Siparis(SiparisYayincisi):
     def __init__(self, musteri: str) -> None:
-        self.no = next(_siparis_no)
+        self.no = SiparisDefteri.ornek().yeni_numara()
         self.musteri = musteri
         self.urunler: list[Urun] = []
         self._gozlemciler: list[SiparisGozlemcisi] = []
@@ -54,6 +52,11 @@ class Siparis(SiparisYayincisi):
     @property
     def durum_adi(self) -> str:
         return self._durum.ad
+
+    @property
+    def tamamlandi(self) -> bool:
+        """Teslim edilen veya iptal edilen sipariş artık ilerlemez."""
+        return self._durum.son_durum
 
     def urun_ekle(self, ad: str, fiyat: float) -> None:
         self._durum.urun_ekle(self, Urun(ad, fiyat))

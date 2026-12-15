@@ -22,6 +22,9 @@ class SiparisDurumu(ABC):
     @abstractmethod
     def ad(self) -> str: ...
 
+    # Teslim ve iptal son durumlardır; bu durumlardan çıkış yoktur.
+    son_durum = False
+
     # Varsayılan olarak hiçbir işleme izin verilmez; her durum yalnızca
     # kendisinde geçerli olan işlemleri yeniden tanımlar.
     def urun_ekle(self, siparis: Siparis, urun: Urun) -> None:
@@ -88,8 +91,10 @@ class YoldaDurumu(SiparisDurumu):
 # [State] ConcreteState
 class TeslimEdildiDurumu(SiparisDurumu):
     ad = "Teslim Edildi"
+    son_durum = True
 
 
 # [State] ConcreteState
 class IptalDurumu(SiparisDurumu):
     ad = "İptal Edildi"
+    son_durum = True
