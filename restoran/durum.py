@@ -6,7 +6,7 @@ Akış: Alındı -> Hazırlanıyor -> (Yolda) -> Teslim Edildi, ya da İptal.
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NoReturn
 
 if TYPE_CHECKING:
     from restoran.siparis import Siparis, Urun
@@ -30,6 +30,9 @@ class SiparisDurumu(ABC):
     def urun_ekle(self, siparis: Siparis, urun: Urun) -> None:
         self._reddet("ürün eklenemez")
 
+    def urun_cikar(self, siparis: Siparis, ad: str) -> Urun:
+        self._reddet("ürün çıkarılamaz")
+
     def hazirla(self, siparis: Siparis) -> None:
         self._reddet("hazırlığa alınamaz")
 
@@ -42,7 +45,7 @@ class SiparisDurumu(ABC):
     def iptal_et(self, siparis: Siparis) -> None:
         self._reddet("iptal edilemez")
 
-    def _reddet(self, islem: str) -> None:
+    def _reddet(self, islem: str) -> NoReturn:
         raise GecersizIslemHatasi(f"'{self.ad}' durumundaki sipariş {islem}.")
 
 
@@ -52,6 +55,13 @@ class AlindiDurumu(SiparisDurumu):
 
     def urun_ekle(self, siparis: Siparis, urun: Urun) -> None:
         siparis.urunler.append(urun)
+
+    def urun_cikar(self, siparis: Siparis, ad: str) -> Urun:
+        # Aynı üründen birden fazla varsa en son ekleneni çıkarılır.
+        for i in range(len(siparis.urunler) - 1, -1, -1):
+            if siparis.urunler[i].ad == ad:
+                return siparis.urunler.pop(i)
+        raise GecersizIslemHatasi(f"Siparişte '{ad}' yok.")
 
     def hazirla(self, siparis: Siparis) -> None:
         if not siparis.urunler:

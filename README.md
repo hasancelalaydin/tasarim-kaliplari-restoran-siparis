@@ -41,6 +41,7 @@ Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 | Strategy (Davranışsal) | İndirim ve kampanya hesabı | Context: `FiyatHesaplayici` · Strategy: `IndirimStratejisi` · ConcreteStrategy: `IndirimYok`, `OgrenciIndirimi`, `KuponIndirimi`, `SaatlikKampanya` | `restoran/indirim.py` |
 | Observer (Davranışsal) | Durum bildirimleri | Subject: `SiparisYayincisi` · ConcreteSubject: `Siparis` · Observer: `SiparisGozlemcisi` · ConcreteObserver: `MusteriBildirimi`, `MutfakEkrani`, `KuryeBildirimi` | `restoran/bildirim.py`, `restoran/siparis.py` |
 | Singleton (Yaratımsal) – Değişiklik 1 | Restoranın tek sipariş defteri ve sipariş numaraları | Singleton: `SiparisDefteri` | `restoran/defter.py` |
+| Command (Davranışsal) – Değişiklik 1 | Garson terminali: işlem geçmişi ve son işlemi geri alma | Command: `SiparisKomutu` · ConcreteCommand: `UrunEkleKomutu`, `UrunCikarKomutu`, `IndirimUygulaKomutu`, `MutfagaGonderKomutu`, `OdemeAlKomutu`, `SiparisIptalKomutu` · Invoker: `GarsonTerminali` · Receiver: `Siparis`, `FiyatHesaplayici`, `OdemeIslemcisi` | `restoran/komut.py` |
 
 Tüm arayüzler `abc.ABC` ile soyut sınıf olarak yazılmıştır. Koddaki her rol sınıfının üstünde kalıp adını ve rolü belirten bir yorum bulunur, örneğin `# [State] ConcreteState`.
 
@@ -55,6 +56,7 @@ restoran/
   indirim.py   Strategy
   bildirim.py  Observer
   defter.py    Singleton
+  komut.py     Command
 tests/         Birim testleri (unittest)
 docs/          Proje önerisi ve test dokümanı
 main.py        Örnek senaryo

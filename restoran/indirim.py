@@ -9,6 +9,11 @@ from restoran.siparis import Siparis
 
 # [Strategy] Strategy
 class IndirimStratejisi(ABC):
+    @property
+    @abstractmethod
+    def ad(self) -> str:
+        """Ekranda ve işlem geçmişinde görünen ad."""
+
     @abstractmethod
     def indirim_hesapla(self, ara_toplam: float) -> float:
         """Ara toplamdan düşülecek indirim tutarını döner."""
@@ -16,6 +21,8 @@ class IndirimStratejisi(ABC):
 
 # [Strategy] ConcreteStrategy
 class IndirimYok(IndirimStratejisi):
+    ad = "İndirim yok"
+
     def indirim_hesapla(self, ara_toplam: float) -> float:
         return 0.0
 
@@ -23,6 +30,7 @@ class IndirimYok(IndirimStratejisi):
 # [Strategy] ConcreteStrategy
 class OgrenciIndirimi(IndirimStratejisi):
     ORAN = 0.15
+    ad = "Öğrenci indirimi (%15)"
 
     def indirim_hesapla(self, ara_toplam: float) -> float:
         return ara_toplam * self.ORAN
@@ -33,6 +41,10 @@ class KuponIndirimi(IndirimStratejisi):
     def __init__(self, tutar: float, alt_limit: float = 0.0) -> None:
         self.tutar = tutar
         self.alt_limit = alt_limit
+
+    @property
+    def ad(self) -> str:
+        return f"Kupon ({self.tutar:g} TL, {self.alt_limit:g} TL üstü)"
 
     def indirim_hesapla(self, ara_toplam: float) -> float:
         if ara_toplam < self.alt_limit:
@@ -50,6 +62,10 @@ class SaatlikKampanya(IndirimStratejisi):
         self.bitis = bitis
         self.oran = oran
 
+    @property
+    def ad(self) -> str:
+        return f"Saatlik kampanya (%{self.oran * 100:g}, {self.baslangic}:00-{self.bitis}:00)"
+
     def indirim_hesapla(self, ara_toplam: float) -> float:
         if self.baslangic <= self.saat < self.bitis:
             return ara_toplam * self.oran
@@ -60,6 +76,10 @@ class SaatlikKampanya(IndirimStratejisi):
 class FiyatHesaplayici:
     def __init__(self, strateji: IndirimStratejisi | None = None) -> None:
         self._strateji = strateji or IndirimYok()
+
+    @property
+    def strateji(self) -> IndirimStratejisi:
+        return self._strateji
 
     def strateji_degistir(self, strateji: IndirimStratejisi) -> None:
         self._strateji = strateji

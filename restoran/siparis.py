@@ -61,6 +61,9 @@ class Siparis(SiparisYayincisi):
     def urun_ekle(self, ad: str, fiyat: float) -> None:
         self._durum.urun_ekle(self, Urun(ad, fiyat))
 
+    def urun_cikar(self, ad: str) -> Urun:
+        return self._durum.urun_cikar(self, ad)
+
     def hazirla(self) -> None:
         self._durum.hazirla(self)
 

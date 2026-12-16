@@ -8,6 +8,14 @@ from restoran.defter import SiparisDefteri
 from restoran.durum import GecersizIslemHatasi
 from restoran.fabrika import GelAlOlusturucu, MasaOlusturucu, PaketServisOlusturucu
 from restoran.indirim import FiyatHesaplayici, KuponIndirimi, OgrenciIndirimi, SaatlikKampanya
+from restoran.komut import (
+    GarsonTerminali,
+    GeriAlinamazHatasi,
+    IndirimUygulaKomutu,
+    MutfagaGonderKomutu,
+    OdemeAlKomutu,
+    UrunEkleKomutu,
+)
 from restoran.odeme import KapidaOdemeAdaptoru, KapidaOdemeSistemi, KartOdemeAdaptoru, KartServisiApi
 
 
@@ -59,7 +67,27 @@ def main() -> None:
     masa.hazirla()
     masa.iptal_et()
 
-    # 4) Gün sonu: bütün siparişler tek defterde (Singleton)
+    # 4) Garson terminali: her işlem bir komut, son işlemler geri alınabilir (Command)
+    baslik("Garson terminali (geri alma)")
+    terminal = GarsonTerminali()
+    masa12 = MasaOlusturucu(masa_no=12).yeni_siparis("Masa 12", gozlemciler)
+    masa12_hesap = FiyatHesaplayici()
+    terminal.calistir(UrunEkleKomutu(masa12, "Mercimek Çorbası", 70))
+    terminal.calistir(UrunEkleKomutu(masa12, "Adana Kebap", 260))
+    terminal.calistir(UrunEkleKomutu(masa12, "Kola", 45))
+    print(terminal.geri_al())  # müşteri kolayı istemedi
+    terminal.calistir(IndirimUygulaKomutu(masa12_hesap, OgrenciIndirimi()))
+    terminal.calistir(MutfagaGonderKomutu(masa12))
+    try:
+        terminal.geri_al()
+    except GeriAlinamazHatasi as hata:
+        print(f"Hata: {hata}")
+    terminal.calistir(OdemeAlKomutu(masa12, masa12_hesap, KapidaOdemeAdaptoru(KapidaOdemeSistemi())))
+    print("İşlem geçmişi:")
+    for satir in terminal.gecmis():
+        print(f"  - {satir}")
+
+    # 5) Gün sonu: bütün siparişler tek defterde (Singleton)
     baslik("Gün sonu: sipariş defteri")
     defter = SiparisDefteri.ornek()
     for siparis in defter.tum_siparisler():
