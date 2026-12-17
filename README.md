@@ -17,11 +17,21 @@ cd tasarim-kaliplari-restoran-siparis
 
 ## Çalıştırma
 
+Etkileşimli menü (garson terminali):
+
+```bash
+python menu.py
+```
+
+Menüden sipariş açılır (masa, gel-al, paket servis), restoran menüsünden ürün eklenir veya çıkarılır, indirim seçilir, sipariş mutfağa gönderilir, ödeme kartla ya da nakit alınır ve sipariş kuryeye verilip teslim edilir. Son işlemler "Son işlemi geri al" ile geri alınabilir; açık siparişler ve işlem geçmişi menüden görülür. Çıkışta gün sonu özeti yazılır.
+
+Hazır örnek senaryo:
+
 ```bash
 python main.py
 ```
 
-Örnek senaryo üç sipariş oluşturur (paket servis, gel-al, masa) ve beş kalıbın birlikte çalışmasını ekrana yazar: sipariş durumları, bildirimler, indirimli tutarlar ve ödeme sonuçları.
+Örnek senaryo birkaç sipariş oluşturur (paket servis, gel-al, masa) ve kalıpların birlikte çalışmasını ekrana yazar: sipariş durumları, bildirimler, indirimli tutarlar, ödeme sonuçları, garson terminalinde geri alma ve gün sonu özeti.
 
 ## Testler
 
@@ -41,7 +51,7 @@ Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 | Strategy (Davranışsal) | İndirim ve kampanya hesabı | Context: `FiyatHesaplayici` · Strategy: `IndirimStratejisi` · ConcreteStrategy: `IndirimYok`, `OgrenciIndirimi`, `KuponIndirimi`, `SaatlikKampanya` | `restoran/indirim.py` |
 | Observer (Davranışsal) | Durum bildirimleri | Subject: `SiparisYayincisi` · ConcreteSubject: `Siparis` · Observer: `SiparisGozlemcisi` · ConcreteObserver: `MusteriBildirimi`, `MutfakEkrani`, `KuryeBildirimi` | `restoran/bildirim.py`, `restoran/siparis.py` |
 | Singleton (Yaratımsal) – Değişiklik 1 | Restoranın tek sipariş defteri ve sipariş numaraları | Singleton: `SiparisDefteri` | `restoran/defter.py` |
-| Command (Davranışsal) – Değişiklik 1 | Garson terminali: işlem geçmişi ve son işlemi geri alma | Command: `SiparisKomutu` · ConcreteCommand: `UrunEkleKomutu`, `UrunCikarKomutu`, `IndirimUygulaKomutu`, `MutfagaGonderKomutu`, `OdemeAlKomutu`, `SiparisIptalKomutu` · Invoker: `GarsonTerminali` · Receiver: `Siparis`, `FiyatHesaplayici`, `OdemeIslemcisi` | `restoran/komut.py` |
+| Command (Davranışsal) – Değişiklik 1 | Garson terminali: işlem geçmişi ve son işlemi geri alma | Command: `SiparisKomutu` · ConcreteCommand: `UrunEkleKomutu`, `UrunCikarKomutu`, `IndirimUygulaKomutu`, `MutfagaGonderKomutu`, `KuryeyeVerKomutu`, `TeslimEtKomutu`, `OdemeAlKomutu`, `SiparisIptalKomutu` · Invoker: `GarsonTerminali` · Receiver: `Siparis`, `FiyatHesaplayici`, `OdemeIslemcisi` | `restoran/komut.py` |
 
 Tüm arayüzler `abc.ABC` ile soyut sınıf olarak yazılmıştır. Koddaki her rol sınıfının üstünde kalıp adını ve rolü belirten bir yorum bulunur, örneğin `# [State] ConcreteState`.
 
@@ -57,7 +67,10 @@ restoran/
   bildirim.py  Observer
   defter.py    Singleton
   komut.py     Command
+  katalog.py   Restoranın ürün menüsü
+  konsol.py    Konsol menüsü (her işlem bir komut)
 tests/         Birim testleri (unittest)
 docs/          Proje önerisi ve test dokümanı
+menu.py        Etkileşimli menü
 main.py        Örnek senaryo
 ```

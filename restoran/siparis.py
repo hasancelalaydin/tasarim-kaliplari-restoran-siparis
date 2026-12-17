@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from restoran.bildirim import SiparisGozlemcisi, SiparisYayincisi
 from restoran.defter import SiparisDefteri
-from restoran.durum import AlindiDurumu, SiparisDurumu
+from restoran.durum import AlindiDurumu, IptalDurumu, SiparisDurumu
 
 
 @dataclass(frozen=True)
@@ -30,6 +30,7 @@ class Siparis(SiparisYayincisi):
         self.urunler: list[Urun] = []
         self._gozlemciler: list[SiparisGozlemcisi] = []
         self._durum: SiparisDurumu = AlindiDurumu()
+        self.odenen_tutar: float | None = None
 
     # --- Factory Method alt sınıflarının doldurduğu bilgiler ---
     @property
@@ -57,6 +58,14 @@ class Siparis(SiparisYayincisi):
     def tamamlandi(self) -> bool:
         """Teslim edilen veya iptal edilen sipariş artık ilerlemez."""
         return self._durum.son_durum
+
+    @property
+    def iptal_edildi(self) -> bool:
+        return isinstance(self._durum, IptalDurumu)
+
+    @property
+    def odendi(self) -> bool:
+        return self.odenen_tutar is not None
 
     def urun_ekle(self, ad: str, fiyat: float) -> None:
         self._durum.urun_ekle(self, Urun(ad, fiyat))

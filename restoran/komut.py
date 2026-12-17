@@ -2,14 +2,15 @@
 
 Terminal işlemin ayrıntısını bilmez; komutu çalıştırır, geçmişe yazar ve
 gerekirse son işlemi geri alır. Ürün ekleme, ürün çıkarma ve indirim seçimi
-geri alınabilir. Mutfağa gönderme, ödeme ve iptal geri alınamaz; bunlardan
-biri yapıldığında daha önceki işlemlere de geri dönülmez.
+geri alınabilir. Mutfağa gönderme, kuryeye verme, teslim, ödeme ve iptal geri
+alınamaz; bunlardan biri yapıldığında daha önceki işlemlere de geri dönülmez.
 """
 
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from restoran.durum import GecersizIslemHatasi
 from restoran.indirim import FiyatHesaplayici, IndirimStratejisi
 from restoran.odeme import OdemeIslemcisi
 from restoran.siparis import Siparis, Urun
@@ -114,6 +115,42 @@ class MutfagaGonderKomutu(SiparisKomutu):
 
 
 # [Command] ConcreteCommand
+class KuryeyeVerKomutu(SiparisKomutu):
+    geri_alinabilir = False
+
+    def __init__(self, siparis: Siparis) -> None:
+        self._siparis = siparis
+
+    @property
+    def aciklama(self) -> str:
+        return f"#{self._siparis.no}: kuryeye verildi"
+
+    def calistir(self) -> None:
+        self._siparis.yola_cikar()
+
+    def geri_al(self) -> None:
+        raise GeriAlinamazHatasi("Kuryeye verilen sipariş geri alınamaz.")
+
+
+# [Command] ConcreteCommand
+class TeslimEtKomutu(SiparisKomutu):
+    geri_alinabilir = False
+
+    def __init__(self, siparis: Siparis) -> None:
+        self._siparis = siparis
+
+    @property
+    def aciklama(self) -> str:
+        return f"#{self._siparis.no}: teslim edildi"
+
+    def calistir(self) -> None:
+        self._siparis.teslim_et()
+
+    def geri_al(self) -> None:
+        raise GeriAlinamazHatasi("Teslim edilen sipariş geri alınamaz.")
+
+
+# [Command] ConcreteCommand
 class OdemeAlKomutu(SiparisKomutu):
     geri_alinabilir = False
 
@@ -131,10 +168,17 @@ class OdemeAlKomutu(SiparisKomutu):
         return f"#{self._siparis.no}: ödeme alındı ({tutar})"
 
     def calistir(self) -> None:
+        if self._siparis.odendi:
+            raise GecersizIslemHatasi(f"#{self._siparis.no} numaralı siparişin ödemesi zaten alındı.")
+        if self._siparis.iptal_edildi:
+            raise GecersizIslemHatasi("İptal edilen siparişin ödemesi alınamaz.")
+        if not self._siparis.urunler:
+            raise GecersizIslemHatasi("Boş siparişin ödemesi alınamaz.")
         tutar = self._hesaplayici.hesapla(self._siparis)
         if not self._islemci.ode(tutar):
             raise OdemeReddedildiHatasi(f"#{self._siparis.no} için ödeme reddedildi.")
         self.tutar = tutar
+        self._siparis.odenen_tutar = tutar
 
     def geri_al(self) -> None:
         raise GeriAlinamazHatasi("Alınan ödeme terminalden geri alınamaz; iade ayrı yapılır.")

@@ -2,16 +2,18 @@ import unittest
 
 from restoran.defter import SiparisDefteri
 from restoran.durum import GecersizIslemHatasi
-from restoran.fabrika import GelAlOlusturucu
+from restoran.fabrika import GelAlOlusturucu, PaketServisOlusturucu
 from restoran.indirim import FiyatHesaplayici, OgrenciIndirimi
 from restoran.komut import (
     GarsonTerminali,
     GeriAlinamazHatasi,
     IndirimUygulaKomutu,
+    KuryeyeVerKomutu,
     MutfagaGonderKomutu,
     OdemeAlKomutu,
     OdemeReddedildiHatasi,
     SiparisIptalKomutu,
+    TeslimEtKomutu,
     UrunCikarKomutu,
     UrunEkleKomutu,
 )
@@ -88,6 +90,41 @@ class CommandTestleri(unittest.TestCase):
         with self.assertRaises(OdemeReddedildiHatasi):
             self.terminal.calistir(OdemeAlKomutu(self.siparis, FiyatHesaplayici(), kart))
         self.assertEqual(self.terminal.gecmis(), [])
+
+    def test_ayni_siparisin_odemesi_iki_kez_alinamaz(self):
+        self.siparis.urun_ekle("Pide", 150)
+        kasa = KapidaOdemeAdaptoru(KapidaOdemeSistemi())
+        self.terminal.calistir(OdemeAlKomutu(self.siparis, FiyatHesaplayici(), kasa))
+        with self.assertRaises(GecersizIslemHatasi):
+            self.terminal.calistir(OdemeAlKomutu(self.siparis, FiyatHesaplayici(), kasa))
+        self.assertEqual(self.siparis.odenen_tutar, 150.0)
+
+    def test_bos_ve_iptal_edilen_siparisin_odemesi_alinamaz(self):
+        kasa = KapidaOdemeAdaptoru(KapidaOdemeSistemi())
+        with self.assertRaises(GecersizIslemHatasi):
+            self.terminal.calistir(OdemeAlKomutu(self.siparis, FiyatHesaplayici(), kasa))
+        self.siparis.urun_ekle("Pide", 150)
+        self.siparis.iptal_et()
+        with self.assertRaises(GecersizIslemHatasi):
+            self.terminal.calistir(OdemeAlKomutu(self.siparis, FiyatHesaplayici(), kasa))
+        self.assertFalse(self.siparis.odendi)
+
+    def test_paket_servis_kuryeye_verilir_ve_teslim_edilir(self):
+        paket = PaketServisOlusturucu("Kampüs Cad. 5").yeni_siparis("C")
+        self.terminal.calistir(UrunEkleKomutu(paket, "Lahmacun", 90))
+        self.terminal.calistir(MutfagaGonderKomutu(paket))
+        self.terminal.calistir(KuryeyeVerKomutu(paket))
+        self.assertEqual(paket.durum_adi, "Yolda")
+        self.terminal.calistir(TeslimEtKomutu(paket))
+        self.assertEqual(paket.durum_adi, "Teslim Edildi")
+        with self.assertRaises(GeriAlinamazHatasi):
+            self.terminal.geri_al()
+
+    def test_gel_al_siparisi_kuryeye_verilemez(self):
+        self.siparis.urun_ekle("Tost", 60)
+        self.terminal.calistir(MutfagaGonderKomutu(self.siparis))
+        with self.assertRaises(GecersizIslemHatasi):
+            self.terminal.calistir(KuryeyeVerKomutu(self.siparis))
 
     def test_iptal_geri_alinamaz(self):
         self.terminal.calistir(SiparisIptalKomutu(self.siparis))
