@@ -41,6 +41,12 @@ python -m unittest discover -s tests -v
 
 Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 
+## Proje Değişiklikleri
+
+| Değişiklik | Eklenen kalıplar | Eklenen özellikler | Açıklama | Git etiketi |
+| --- | --- | --- | --- | --- |
+| Değişiklik 1 | Singleton, Command | Tek sipariş defteri ve gün sonu özeti; garson terminalinde işlem geçmişi ve geri alma; konsol menüsü (`python menu.py`) | [docs/degisiklik1_aciklama.pdf](docs/degisiklik1_aciklama.pdf) | `degisiklik-1` |
+
 ## Kullanılan Tasarım Kalıpları
 
 | Kalıp (Grup) | Sistemdeki yeri | Roller → sınıflar | Dosya |
@@ -70,7 +76,7 @@ restoran/
   katalog.py   Restoranın ürün menüsü
   konsol.py    Konsol menüsü (her işlem bir komut)
 tests/         Birim testleri (unittest)
-docs/          Proje önerisi ve test dokümanı
+docs/          Proje önerisi, değişiklik açıklamaları ve test dokümanı
 menu.py        Etkileşimli menü
 main.py        Örnek senaryo
 ```
