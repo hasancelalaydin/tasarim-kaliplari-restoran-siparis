@@ -58,6 +58,7 @@ Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 | Observer (Davranışsal) | Durum bildirimleri | Subject: `SiparisYayincisi` · ConcreteSubject: `Siparis` · Observer: `SiparisGozlemcisi` · ConcreteObserver: `MusteriBildirimi`, `MutfakEkrani`, `KuryeBildirimi` | `restoran/bildirim.py`, `restoran/siparis.py` |
 | Singleton (Yaratımsal) – Değişiklik 1 | Restoranın tek sipariş defteri ve sipariş numaraları | Singleton: `SiparisDefteri` | `restoran/defter.py` |
 | Command (Davranışsal) – Değişiklik 1 | Garson terminali: işlem geçmişi ve son işlemi geri alma | Command: `SiparisKomutu` · ConcreteCommand: `UrunEkleKomutu`, `UrunCikarKomutu`, `IndirimUygulaKomutu`, `MutfagaGonderKomutu`, `KuryeyeVerKomutu`, `TeslimEtKomutu`, `OdemeAlKomutu`, `SiparisIptalKomutu` · Invoker: `GarsonTerminali` · Receiver: `Siparis`, `FiyatHesaplayici`, `OdemeIslemcisi` | `restoran/komut.py` |
+| Composite (Yapısal) – Değişiklik 2 | Kombo menüler: tek ürünler ve iç içe kombolar aynı şekilde fiyatlanır ve listelenir | Component: `MenuOgesi` · Leaf: `Urun` · Composite: `KomboMenu` | `restoran/menu_ogeleri.py` |
 
 Tüm arayüzler `abc.ABC` ile soyut sınıf olarak yazılmıştır. Koddaki her rol sınıfının üstünde kalıp adını ve rolü belirten bir yorum bulunur, örneğin `# [State] ConcreteState`.
 
@@ -73,6 +74,7 @@ restoran/
   bildirim.py  Observer
   defter.py    Singleton
   komut.py     Command
+  menu_ogeleri.py  Composite (ürün ve kombo menü)
   katalog.py   Restoranın ürün menüsü
   konsol.py    Konsol menüsü (her işlem bir komut)
 tests/         Birim testleri (unittest)

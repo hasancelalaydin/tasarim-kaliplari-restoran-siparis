@@ -9,17 +9,13 @@ Siparis aynı anda üç kalıpta rol alır:
 from __future__ import annotations
 
 from abc import abstractmethod
-from dataclasses import dataclass
 
 from restoran.bildirim import SiparisGozlemcisi, SiparisYayincisi
 from restoran.defter import SiparisDefteri
 from restoran.durum import AlindiDurumu, IptalDurumu, SiparisDurumu
+from restoran.menu_ogeleri import Urun
 
-
-@dataclass(frozen=True)
-class Urun:
-    ad: str
-    fiyat: float
+__all__ = ["Siparis", "PaketServisSiparisi", "GelAlSiparisi", "MasaSiparisi", "Urun"]
 
 
 # [Factory Method] Product · [State] Context · [Observer] ConcreteSubject
