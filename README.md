@@ -23,7 +23,7 @@ Etkileşimli menü (garson terminali):
 python menu.py
 ```
 
-Menüden sipariş açılır (masa, gel-al, paket servis), restoran menüsünden ürün eklenir veya çıkarılır, indirim seçilir, sipariş mutfağa gönderilir, ödeme kartla ya da nakit alınır ve sipariş kuryeye verilip teslim edilir. Son işlemler "Son işlemi geri al" ile geri alınabilir; açık siparişler ve işlem geçmişi menüden görülür. Çıkışta gün sonu özeti yazılır.
+Menüden sipariş açılır (masa, gel-al, paket servis), restoran menüsünden ürün ya da kombo menü eklenir veya çıkarılır, sipariş fişi görüntülenir, indirim seçilir, sipariş mutfağa gönderilir, ödeme kartla ya da nakit alınır ve sipariş kuryeye verilip teslim edilir. Son işlemler "Son işlemi geri al" ile geri alınabilir; açık siparişler ve işlem geçmişi menüden görülür. Çıkışta gün sonu özeti yazılır.
 
 Hazır örnek senaryo:
 
@@ -31,7 +31,7 @@ Hazır örnek senaryo:
 python main.py
 ```
 
-Örnek senaryo birkaç sipariş oluşturur (paket servis, gel-al, masa) ve kalıpların birlikte çalışmasını ekrana yazar: sipariş durumları, bildirimler, indirimli tutarlar, ödeme sonuçları, garson terminalinde geri alma ve gün sonu özeti.
+Örnek senaryo birkaç sipariş oluşturur (paket servis, gel-al, masa) ve kalıpların birlikte çalışmasını ekrana yazar: sipariş durumları, bildirimler, indirimli tutarlar, ödeme sonuçları, garson terminalinde geri alma, kombo menü siparişinin fişi ve gün sonu özeti.
 
 ## Testler
 
@@ -58,7 +58,7 @@ Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 | Observer (Davranışsal) | Durum bildirimleri | Subject: `SiparisYayincisi` · ConcreteSubject: `Siparis` · Observer: `SiparisGozlemcisi` · ConcreteObserver: `MusteriBildirimi`, `MutfakEkrani`, `KuryeBildirimi` | `restoran/bildirim.py`, `restoran/siparis.py` |
 | Singleton (Yaratımsal) – Değişiklik 1 | Restoranın tek sipariş defteri ve sipariş numaraları | Singleton: `SiparisDefteri` | `restoran/defter.py` |
 | Command (Davranışsal) – Değişiklik 1 | Garson terminali: işlem geçmişi ve son işlemi geri alma | Command: `SiparisKomutu` · ConcreteCommand: `UrunEkleKomutu`, `UrunCikarKomutu`, `IndirimUygulaKomutu`, `MutfagaGonderKomutu`, `KuryeyeVerKomutu`, `TeslimEtKomutu`, `OdemeAlKomutu`, `SiparisIptalKomutu` · Invoker: `GarsonTerminali` · Receiver: `Siparis`, `FiyatHesaplayici`, `OdemeIslemcisi` | `restoran/komut.py` |
-| Composite (Yapısal) – Değişiklik 2 | Kombo menüler: tek ürünler ve iç içe kombolar aynı şekilde fiyatlanır ve listelenir | Component: `MenuOgesi` · Leaf: `Urun` · Composite: `KomboMenu` | `restoran/menu_ogeleri.py` |
+| Composite (Yapısal) – Değişiklik 2 | Kombo menüler: tek ürünler ve iç içe kombolar aynı şekilde fiyatlanır ve listelenir | Component: `MenuOgesi` · Leaf: `Urun` · Composite: `KomboMenu` · Client: `Siparis`, fiş, konsol menüsü | `restoran/menu_ogeleri.py`, `restoran/katalog.py` |
 
 Tüm arayüzler `abc.ABC` ile soyut sınıf olarak yazılmıştır. Koddaki her rol sınıfının üstünde kalıp adını ve rolü belirten bir yorum bulunur, örneğin `# [State] ConcreteState`.
 
@@ -75,7 +75,8 @@ restoran/
   defter.py    Singleton
   komut.py     Command
   menu_ogeleri.py  Composite (ürün ve kombo menü)
-  katalog.py   Restoranın ürün menüsü
+  katalog.py   Restoranın ürünleri ve kombo menüleri
+  fis.py       Sipariş fişi
   konsol.py    Konsol menüsü (her işlem bir komut)
 tests/         Birim testleri (unittest)
 docs/          Proje önerisi, değişiklik açıklamaları ve test dokümanı

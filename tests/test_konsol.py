@@ -5,7 +5,7 @@ from restoran.defter import SiparisDefteri
 from restoran.konsol import KonsolMenusu
 
 # Menüdeki ürün numaraları (restoran/katalog.py sırası)
-ADANA, PIDE, LAHMACUN, AYRAN = "3", "6", "5", "10"
+ADANA, PIDE, LAHMACUN, AYRAN, AILE_MENUSU = "3", "6", "5", "10", "16"
 
 
 def saat_15() -> int:
@@ -61,7 +61,20 @@ class KonsolMenusuTestleri(unittest.TestCase):
 
     def test_saatlik_kampanya_menudeki_saate_gore_uygulanir(self):
         cikti = self.calistir(["1", "2", "Mehmet", "3", PIDE, "5", "4", "6", "0"])
-        self.assertIn("Ödenecek: 120 TL", cikti)
+        odenecek = [satir.split() for satir in cikti if satir.startswith("Ödenecek")]
+        self.assertEqual(odenecek, [["Ödenecek", "120.00", "TL"]])
+
+    def test_kombo_menuden_secilir_ve_geri_alinir(self):
+        self.calistir(["1", "1", "4", "3", AILE_MENUSU, "3", PIDE, "11", "0"])
+        siparis = SiparisDefteri.ornek().bul(1)
+        self.assertEqual([oge.ad for oge in siparis.urunler], ["Aile Menüsü"])
+        self.assertEqual(siparis.ara_toplam(), 624.15)
+
+    def test_odemeden_sonra_urun_ve_indirim_degismez(self):
+        cikti = self.calistir(["1", "1", "4", "3", PIDE, "8", "2", "3", AYRAN, "5", "0"])
+        self.assertIn("Hata: Ödemesi alınan siparişin ürünleri değiştirilemez.", cikti)
+        self.assertIn("Ödemesi alınan siparişin indirimi değiştirilemez.", cikti)
+        self.assertEqual(SiparisDefteri.ornek().bul(1).ara_toplam(), 150)
 
     def test_gecersiz_secim_programi_durdurmaz(self):
         cikti = self.calistir(["99", "abc", "0"])

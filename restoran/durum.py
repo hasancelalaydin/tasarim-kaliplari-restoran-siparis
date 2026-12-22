@@ -9,7 +9,8 @@ from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, NoReturn
 
 if TYPE_CHECKING:
-    from restoran.siparis import Siparis, Urun
+    from restoran.menu_ogeleri import MenuOgesi
+    from restoran.siparis import Siparis
 
 
 class GecersizIslemHatasi(Exception):
@@ -27,10 +28,10 @@ class SiparisDurumu(ABC):
 
     # Varsayılan olarak hiçbir işleme izin verilmez; her durum yalnızca
     # kendisinde geçerli olan işlemleri yeniden tanımlar.
-    def urun_ekle(self, siparis: Siparis, urun: Urun) -> None:
+    def urun_ekle(self, siparis: Siparis, oge: MenuOgesi) -> None:
         self._reddet("ürün eklenemez")
 
-    def urun_cikar(self, siparis: Siparis, ad: str) -> Urun:
+    def urun_cikar(self, siparis: Siparis, ad: str) -> MenuOgesi:
         self._reddet("ürün çıkarılamaz")
 
     def hazirla(self, siparis: Siparis) -> None:
@@ -53,10 +54,10 @@ class SiparisDurumu(ABC):
 class AlindiDurumu(SiparisDurumu):
     ad = "Alındı"
 
-    def urun_ekle(self, siparis: Siparis, urun: Urun) -> None:
-        siparis.urunler.append(urun)
+    def urun_ekle(self, siparis: Siparis, oge: MenuOgesi) -> None:
+        siparis.urunler.append(oge)
 
-    def urun_cikar(self, siparis: Siparis, ad: str) -> Urun:
+    def urun_cikar(self, siparis: Siparis, ad: str) -> MenuOgesi:
         # Aynı üründen birden fazla varsa en son ekleneni çıkarılır.
         for i in range(len(siparis.urunler) - 1, -1, -1):
             if siparis.urunler[i].ad == ad:

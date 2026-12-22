@@ -15,6 +15,7 @@ from restoran.bildirim import KuryeBildirimi, MusteriBildirimi, MutfakEkrani, Si
 from restoran.defter import SiparisBulunamadiHatasi, SiparisDefteri
 from restoran.durum import GecersizIslemHatasi
 from restoran.fabrika import GelAlOlusturucu, MasaOlusturucu, PaketServisOlusturucu, SiparisOlusturucu
+from restoran.fis import fis_satirlari
 from restoran.indirim import (
     FiyatHesaplayici,
     IndirimStratejisi,
@@ -23,7 +24,7 @@ from restoran.indirim import (
     OgrenciIndirimi,
     SaatlikKampanya,
 )
-from restoran.katalog import numarali_urunler
+from restoran.katalog import numarali_menu
 from restoran.komut import (
     GarsonTerminali,
     GeriAlinamazHatasi,
@@ -53,7 +54,7 @@ ISLEM_ADLARI = [
     ("3", "Ürün ekle"),
     ("4", "Ürün çıkar"),
     ("5", "İndirim seç"),
-    ("6", "Siparişi göster"),
+    ("6", "Sipariş fişini göster"),
     ("7", "Mutfağa gönder"),
     ("8", "Ödeme al"),
     ("9", "Siparişi ilerlet (kuryeye ver / teslim et)"),
@@ -106,7 +107,7 @@ class KonsolMenusu:
             "3": self._urun_ekle,
             "4": self._urun_cikar,
             "5": self._indirim_sec,
-            "6": self._siparisi_goster,
+            "6": self._fisi_goster,
             "7": self._mutfaga_gonder,
             "8": self._odeme_al,
             "9": self._siparisi_ilerlet,
@@ -229,18 +230,21 @@ class KonsolMenusu:
         siparis = self._secili_siparis()
         if siparis is None:
             return
-        urunler = numarali_urunler()
+        menu = numarali_menu()
         onceki_kategori = None
-        for i, (kategori, urun) in enumerate(urunler, start=1):
+        for i, (kategori, oge) in enumerate(menu, start=1):
             if kategori != onceki_kategori:
                 self._yaz(f"  -- {kategori} --")
                 onceki_kategori = kategori
-            self._yaz(f"  {i:>2}) {urun.ad:<18}{urun.fiyat:>6g} TL")
-        secim = self._sayi_sor("Ürün no: ", 1, len(urunler))
+            satir = f"  {i:>2}) {oge.ad:<18}{oge.toplam_fiyat():>8g} TL"
+            icerik = oge.icerik()
+            if len(icerik) > 1:
+                satir += f"  ({', '.join(urun.ad for urun in icerik)})"
+            self._yaz(satir)
+        secim = self._sayi_sor("Ürün no: ", 1, len(menu))
         if secim is None:
             return
-        urun = urunler[secim - 1][1]
-        self._komut_calistir(UrunEkleKomutu(siparis, urun.ad, urun.fiyat))
+        self._komut_calistir(UrunEkleKomutu(siparis, menu[secim - 1][1]))
 
     def _urun_cikar(self) -> None:
         siparis = self._secili_siparis()
@@ -249,8 +253,8 @@ class KonsolMenusu:
         if not siparis.urunler:
             self._yaz("Siparişte ürün yok.")
             return
-        for i, urun in enumerate(siparis.urunler, start=1):
-            self._yaz(f"  {i:>2}) {urun.ad} ({urun.fiyat:g} TL)")
+        for i, oge in enumerate(siparis.urunler, start=1):
+            self._yaz(f"  {i:>2}) {oge.ad} ({oge.toplam_fiyat():g} TL)")
         secim = self._sayi_sor("Çıkarılacak ürün no: ", 1, len(siparis.urunler))
         if secim is None:
             return
@@ -259,6 +263,9 @@ class KonsolMenusu:
     def _indirim_sec(self) -> None:
         siparis = self._secili_siparis()
         if siparis is None:
+            return
+        if siparis.odendi:
+            self._yaz("Ödemesi alınan siparişin indirimi değiştirilemez.")
             return
         secenekler: list[IndirimStratejisi] = [
             IndirimYok(),
@@ -274,25 +281,13 @@ class KonsolMenusu:
         komut = IndirimUygulaKomutu(self._hesaplayici(siparis), secenekler[secim - 1])
         self._komut_calistir(komut)
 
-    def _siparisi_goster(self) -> None:
+    def _fisi_goster(self) -> None:
         siparis = self._secili_siparis()
         if siparis is None:
             return
-        hesaplayici = self._hesaplayici(siparis)
-        self._yaz(f"#{siparis.no} {siparis.tur_adi} - {siparis.musteri}")
-        if siparis.kurye_gerekir:
-            self._yaz(f"Adres: {siparis.adres}")
-        if not siparis.urunler:
-            self._yaz("  (ürün yok)")
-        for urun in siparis.urunler:
-            self._yaz(f"  {urun.ad:<18}{urun.fiyat:>6g} TL")
-        self._yaz(f"Ara toplam: {siparis.ara_toplam():g} TL")
-        self._yaz(f"İndirim: {hesaplayici.strateji.ad}")
-        if siparis.teslimat_ucreti:
-            self._yaz(f"Teslimat ücreti: {siparis.teslimat_ucreti:g} TL")
-        self._yaz(f"Ödenecek: {hesaplayici.hesapla(siparis):g} TL")
-        odeme = f"alındı ({siparis.odenen_tutar:g} TL)" if siparis.odendi else "alınmadı"
-        self._yaz(f"Durum: {siparis.durum_adi} | Ödeme: {odeme}")
+        for satir in fis_satirlari(siparis, self._hesaplayici(siparis)):
+            self._yaz(satir)
+        self._yaz(f"Durum: {siparis.durum_adi}")
 
     def _mutfaga_gonder(self) -> None:
         siparis = self._secili_siparis()

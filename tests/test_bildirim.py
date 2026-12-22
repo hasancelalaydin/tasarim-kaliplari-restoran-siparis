@@ -2,6 +2,7 @@ import unittest
 
 from restoran.bildirim import KuryeBildirimi, MusteriBildirimi, MutfakEkrani
 from restoran.fabrika import GelAlOlusturucu, PaketServisOlusturucu
+from restoran.katalog import ogrenci_menusu, urun_bul
 
 
 class ObserverTestleri(unittest.TestCase):
@@ -28,6 +29,13 @@ class ObserverTestleri(unittest.TestCase):
         gel_al.hazirla()
         self.assertEqual(len(self.musteri.mesajlar), 1)
         self.assertEqual(self.kurye.mesajlar, [])
+
+    def test_mutfak_kombonun_icindekileri_adetleriyle_gorur(self):
+        gel_al = GelAlOlusturucu().yeni_siparis("B", self.gozlemciler)
+        gel_al.oge_ekle(ogrenci_menusu())
+        gel_al.oge_ekle(urun_bul("Lahmacun"))
+        gel_al.hazirla()
+        self.assertTrue(self.mutfak.mesajlar[0].endswith("| 2x Lahmacun, Ayran"))
 
     def test_cikarilan_gozlemci_bildirim_almaz(self):
         gel_al = GelAlOlusturucu().yeni_siparis("B", self.gozlemciler)

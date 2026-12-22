@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from collections import Counter
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -60,7 +61,9 @@ class MutfakEkrani(_MesajTutanGozlemci):
     etiket = "Mutfak"
 
     def mesaj_olustur(self, siparis: Siparis) -> str:
-        urunler = ", ".join(u.ad for u in siparis.urunler)
+        # Mutfak kombo adını değil, hazırlayacağı ürünleri adetleriyle görür.
+        adetler = Counter(urun.ad for urun in siparis.icerik())
+        urunler = ", ".join(f"{adet}x {ad}" if adet > 1 else ad for ad, adet in adetler.items())
         return f"#{siparis.no} ({siparis.tur_adi}) -> {siparis.durum_adi} | {urunler}"
 
 

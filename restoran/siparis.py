@@ -12,8 +12,8 @@ from abc import abstractmethod
 
 from restoran.bildirim import SiparisGozlemcisi, SiparisYayincisi
 from restoran.defter import SiparisDefteri
-from restoran.durum import AlindiDurumu, IptalDurumu, SiparisDurumu
-from restoran.menu_ogeleri import Urun
+from restoran.durum import AlindiDurumu, GecersizIslemHatasi, IptalDurumu, SiparisDurumu
+from restoran.menu_ogeleri import MenuOgesi, Urun
 
 __all__ = ["Siparis", "PaketServisSiparisi", "GelAlSiparisi", "MasaSiparisi", "Urun"]
 
@@ -23,7 +23,8 @@ class Siparis(SiparisYayincisi):
     def __init__(self, musteri: str) -> None:
         self.no = SiparisDefteri.ornek().yeni_numara()
         self.musteri = musteri
-        self.urunler: list[Urun] = []
+        # Tek ürünler ve kombo menüler (Composite) aynı listede durur.
+        self.urunler: list[MenuOgesi] = []
         self._gozlemciler: list[SiparisGozlemcisi] = []
         self._durum: SiparisDurumu = AlindiDurumu()
         self.odenen_tutar: float | None = None
@@ -63,11 +64,20 @@ class Siparis(SiparisYayincisi):
     def odendi(self) -> bool:
         return self.odenen_tutar is not None
 
-    def urun_ekle(self, ad: str, fiyat: float) -> None:
-        self._durum.urun_ekle(self, Urun(ad, fiyat))
+    def oge_ekle(self, oge: MenuOgesi) -> None:
+        self._odeme_alinmamis_olmali()
+        self._durum.urun_ekle(self, oge)
 
-    def urun_cikar(self, ad: str) -> Urun:
+    def urun_ekle(self, ad: str, fiyat: float) -> None:
+        self.oge_ekle(Urun(ad, fiyat))
+
+    def urun_cikar(self, ad: str) -> MenuOgesi:
+        self._odeme_alinmamis_olmali()
         return self._durum.urun_cikar(self, ad)
+
+    def _odeme_alinmamis_olmali(self) -> None:
+        if self.odendi:
+            raise GecersizIslemHatasi("Ödemesi alınan siparişin ürünleri değiştirilemez.")
 
     def hazirla(self) -> None:
         self._durum.hazirla(self)
@@ -86,7 +96,11 @@ class Siparis(SiparisYayincisi):
         self.bildir()
 
     def ara_toplam(self) -> float:
-        return round(sum(u.fiyat for u in self.urunler), 2)
+        return round(sum(oge.toplam_fiyat() for oge in self.urunler), 2)
+
+    def icerik(self) -> list[Urun]:
+        """Mutfağın hazırlayacağı tek ürünler; kombo menüler açılmış olarak."""
+        return [urun for oge in self.urunler for urun in oge.icerik()]
 
     # --- Observer ---
     def ekle(self, gozlemci: SiparisGozlemcisi) -> None:

@@ -85,6 +85,10 @@ class FiyatHesaplayici:
         self._strateji = strateji
 
     def hesapla(self, siparis: Siparis) -> float:
+        tutar = siparis.ara_toplam() - self.indirim_tutari(siparis)
+        return round(tutar + siparis.teslimat_ucreti, 2)
+
+    def indirim_tutari(self, siparis: Siparis) -> float:
+        """Uygulanan indirim; hiçbir zaman ara toplamı geçmez."""
         ara_toplam = siparis.ara_toplam()
-        indirim = self._strateji.indirim_hesapla(ara_toplam)
-        return round(max(ara_toplam - indirim, 0.0) + siparis.teslimat_ucreti, 2)
+        return round(min(self._strateji.indirim_hesapla(ara_toplam), ara_toplam), 2)

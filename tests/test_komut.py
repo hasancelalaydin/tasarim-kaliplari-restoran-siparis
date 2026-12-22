@@ -17,6 +17,8 @@ from restoran.komut import (
     UrunCikarKomutu,
     UrunEkleKomutu,
 )
+from restoran.katalog import ogrenci_menusu
+from restoran.menu_ogeleri import Urun
 from restoran.odeme import KapidaOdemeAdaptoru, KapidaOdemeSistemi, KartOdemeAdaptoru, KartServisiApi
 
 
@@ -30,24 +32,33 @@ class CommandTestleri(unittest.TestCase):
         return [u.ad for u in self.siparis.urunler]
 
     def test_urun_ekleme_geri_alinir(self):
-        self.terminal.calistir(UrunEkleKomutu(self.siparis, "Pide", 150))
-        self.terminal.calistir(UrunEkleKomutu(self.siparis, "Künefe", 110))
+        self.terminal.calistir(UrunEkleKomutu(self.siparis, Urun("Pide", 150)))
+        self.terminal.calistir(UrunEkleKomutu(self.siparis, Urun("Künefe", 110)))
         self.terminal.geri_al()
         self.assertEqual(self.urun_adlari(), ["Pide"])
 
     def test_geri_alma_sondan_basa_dogru_ilerler(self):
         for ad in ("Çorba", "Pide", "Ayran"):
-            self.terminal.calistir(UrunEkleKomutu(self.siparis, ad, 50))
+            self.terminal.calistir(UrunEkleKomutu(self.siparis, Urun(ad, 50)))
         self.terminal.geri_al()
         self.terminal.geri_al()
         self.assertEqual(self.urun_adlari(), ["Çorba"])
 
     def test_cikarilan_urun_geri_alininca_geri_gelir(self):
-        self.terminal.calistir(UrunEkleKomutu(self.siparis, "Pide", 150))
+        self.terminal.calistir(UrunEkleKomutu(self.siparis, Urun("Pide", 150)))
         self.terminal.calistir(UrunCikarKomutu(self.siparis, "Pide"))
         self.assertEqual(self.urun_adlari(), [])
         self.terminal.geri_al()
         self.assertEqual(self.urun_adlari(), ["Pide"])
+
+    def test_kombo_menu_tek_urun_gibi_eklenir_ve_cikarilir(self):
+        kombo = ogrenci_menusu()
+        self.terminal.calistir(UrunEkleKomutu(self.siparis, kombo))
+        self.assertEqual(self.siparis.ara_toplam(), 103.5)
+        self.terminal.calistir(UrunCikarKomutu(self.siparis, "Öğrenci Menüsü"))
+        self.assertEqual(self.siparis.urunler, [])
+        self.terminal.geri_al()
+        self.assertIs(self.siparis.urunler[0], kombo)
 
     def test_sipariste_olmayan_urun_cikarilamaz(self):
         with self.assertRaises(GecersizIslemHatasi):
@@ -62,7 +73,7 @@ class CommandTestleri(unittest.TestCase):
         self.assertEqual(hesaplayici.hesapla(self.siparis), 100.0)
 
     def test_mutfaga_gonderilince_onceki_islemler_geri_alinamaz(self):
-        self.terminal.calistir(UrunEkleKomutu(self.siparis, "Pide", 150))
+        self.terminal.calistir(UrunEkleKomutu(self.siparis, Urun("Pide", 150)))
         self.terminal.calistir(MutfagaGonderKomutu(self.siparis))
         self.assertFalse(self.terminal.geri_alinacak_var)
         with self.assertRaises(GeriAlinamazHatasi):
@@ -111,7 +122,7 @@ class CommandTestleri(unittest.TestCase):
 
     def test_paket_servis_kuryeye_verilir_ve_teslim_edilir(self):
         paket = PaketServisOlusturucu("Kampüs Cad. 5").yeni_siparis("C")
-        self.terminal.calistir(UrunEkleKomutu(paket, "Lahmacun", 90))
+        self.terminal.calistir(UrunEkleKomutu(paket, Urun("Lahmacun", 90)))
         self.terminal.calistir(MutfagaGonderKomutu(paket))
         self.terminal.calistir(KuryeyeVerKomutu(paket))
         self.assertEqual(paket.durum_adi, "Yolda")
@@ -137,9 +148,9 @@ class CommandTestleri(unittest.TestCase):
             self.terminal.geri_al()
 
     def test_islem_gecmisi_sirayla_tutulur(self):
-        self.terminal.calistir(UrunEkleKomutu(self.siparis, "Pide", 150))
+        self.terminal.calistir(UrunEkleKomutu(self.siparis, Urun("Pide", 150)))
         self.terminal.geri_al()
-        self.terminal.calistir(UrunEkleKomutu(self.siparis, "Tost", 60))
+        self.terminal.calistir(UrunEkleKomutu(self.siparis, Urun("Tost", 60)))
         gecmis = self.terminal.gecmis()
         self.assertEqual(len(gecmis), 3)
         self.assertIn("Pide eklendi", gecmis[0])

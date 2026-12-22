@@ -12,8 +12,9 @@ from abc import ABC, abstractmethod
 
 from restoran.durum import GecersizIslemHatasi
 from restoran.indirim import FiyatHesaplayici, IndirimStratejisi
+from restoran.menu_ogeleri import MenuOgesi
 from restoran.odeme import OdemeIslemcisi
-from restoran.siparis import Siparis, Urun
+from restoran.siparis import Siparis
 
 
 class GeriAlinamazHatasi(Exception):
@@ -42,19 +43,19 @@ class SiparisKomutu(ABC):
 
 # [Command] ConcreteCommand
 class UrunEkleKomutu(SiparisKomutu):
-    def __init__(self, siparis: Siparis, ad: str, fiyat: float) -> None:
+    def __init__(self, siparis: Siparis, oge: MenuOgesi) -> None:
         self._siparis = siparis
-        self._urun = Urun(ad, fiyat)
+        self._oge = oge
 
     @property
     def aciklama(self) -> str:
-        return f"#{self._siparis.no}: {self._urun.ad} eklendi ({self._urun.fiyat:g} TL)"
+        return f"#{self._siparis.no}: {self._oge.ad} eklendi ({self._oge.toplam_fiyat():g} TL)"
 
     def calistir(self) -> None:
-        self._siparis.urun_ekle(self._urun.ad, self._urun.fiyat)
+        self._siparis.oge_ekle(self._oge)
 
     def geri_al(self) -> None:
-        self._siparis.urun_cikar(self._urun.ad)
+        self._siparis.urun_cikar(self._oge.ad)
 
 
 # [Command] ConcreteCommand
@@ -62,7 +63,7 @@ class UrunCikarKomutu(SiparisKomutu):
     def __init__(self, siparis: Siparis, ad: str) -> None:
         self._siparis = siparis
         self._ad = ad
-        self._cikarilan: Urun | None = None
+        self._cikarilan: MenuOgesi | None = None
 
     @property
     def aciklama(self) -> str:
@@ -73,7 +74,7 @@ class UrunCikarKomutu(SiparisKomutu):
 
     def geri_al(self) -> None:
         if self._cikarilan is not None:
-            self._siparis.urun_ekle(self._cikarilan.ad, self._cikarilan.fiyat)
+            self._siparis.oge_ekle(self._cikarilan)
 
 
 # [Command] ConcreteCommand

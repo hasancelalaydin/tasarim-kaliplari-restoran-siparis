@@ -1,4 +1,4 @@
-"""Örnek senaryo: beş kalıbın birlikte çalıştığı bir restoran günü.
+"""Örnek senaryo: kalıpların birlikte çalıştığı bir restoran günü.
 
 Çalıştırma: python main.py
 """
@@ -7,7 +7,9 @@ from restoran.bildirim import KuryeBildirimi, MusteriBildirimi, MutfakEkrani
 from restoran.defter import SiparisDefteri
 from restoran.durum import GecersizIslemHatasi
 from restoran.fabrika import GelAlOlusturucu, MasaOlusturucu, PaketServisOlusturucu
+from restoran.fis import fis_satirlari
 from restoran.indirim import FiyatHesaplayici, KuponIndirimi, OgrenciIndirimi, SaatlikKampanya
+from restoran.katalog import aile_menusu, urun_bul
 from restoran.komut import (
     GarsonTerminali,
     GeriAlinamazHatasi,
@@ -72,9 +74,9 @@ def main() -> None:
     terminal = GarsonTerminali()
     masa12 = MasaOlusturucu(masa_no=12).yeni_siparis("Masa 12", gozlemciler)
     masa12_hesap = FiyatHesaplayici()
-    terminal.calistir(UrunEkleKomutu(masa12, "Mercimek Çorbası", 70))
-    terminal.calistir(UrunEkleKomutu(masa12, "Adana Kebap", 260))
-    terminal.calistir(UrunEkleKomutu(masa12, "Kola", 45))
+    terminal.calistir(UrunEkleKomutu(masa12, urun_bul("Mercimek Çorbası")))
+    terminal.calistir(UrunEkleKomutu(masa12, urun_bul("Adana Kebap")))
+    terminal.calistir(UrunEkleKomutu(masa12, urun_bul("Kola")))
     print(terminal.geri_al())  # müşteri kolayı istemedi
     terminal.calistir(IndirimUygulaKomutu(masa12_hesap, OgrenciIndirimi()))
     terminal.calistir(MutfagaGonderKomutu(masa12))
@@ -87,7 +89,16 @@ def main() -> None:
     for satir in terminal.gecmis():
         print(f"  - {satir}")
 
-    # 5) Gün sonu: bütün siparişler tek defterde (Singleton)
+    # 5) Kombo menü: kombo ile tek ürün siparişe aynı şekilde eklenir (Composite)
+    baslik("Kombo menü siparişi ve fiş")
+    ev = PaketServisOlusturucu("Gül Sok. No:12").yeni_siparis("Zeynep", gozlemciler)
+    ev.oge_ekle(aile_menusu())
+    ev.oge_ekle(urun_bul("Sütlaç"))
+    for satir in fis_satirlari(ev, FiyatHesaplayici()):
+        print(satir)
+    ev.hazirla()
+
+    # 6) Gün sonu: bütün siparişler tek defterde (Singleton)
     baslik("Gün sonu: sipariş defteri")
     defter = SiparisDefteri.ornek()
     for siparis in defter.tum_siparisler():
