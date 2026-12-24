@@ -8,11 +8,13 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from restoran.hatalar import RestoranHatasi
+
 if TYPE_CHECKING:
     from restoran.siparis import Siparis
 
 
-class SiparisBulunamadiHatasi(Exception):
+class SiparisBulunamadiHatasi(RestoranHatasi):
     """Defterde olmayan bir sipariş numarası istendi."""
 
 

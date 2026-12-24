@@ -11,8 +11,10 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 
+from restoran.hatalar import RestoranHatasi
 
-class GecersizKomboHatasi(Exception):
+
+class GecersizKomboHatasi(RestoranHatasi):
     """Kombo menüye eklenemeyecek ya da menüden çıkarılamayacak bir öğe verildi."""
 
 

@@ -28,6 +28,7 @@ class Siparis(SiparisYayincisi):
         self._gozlemciler: list[SiparisGozlemcisi] = []
         self._durum: SiparisDurumu = AlindiDurumu()
         self.odenen_tutar: float | None = None
+        self.odeme_yontemi: str | None = None
 
     # --- Factory Method alt sınıflarının doldurduğu bilgiler ---
     @property

@@ -19,6 +19,7 @@ from restoran.komut import (
     UrunEkleKomutu,
 )
 from restoran.odeme import KapidaOdemeAdaptoru, KapidaOdemeSistemi, KartOdemeAdaptoru, KartServisiApi
+from restoran.sistem import RestoranSistemi
 
 
 def baslik(metin: str) -> None:
@@ -35,10 +36,9 @@ def main() -> None:
     paket.urun_ekle("Lahmacun", 90)
     paket.urun_ekle("Ayran", 25)
     hesaplayici.strateji_degistir(OgrenciIndirimi())
-    tutar = hesaplayici.hesapla(paket)
-    odeme = KartOdemeAdaptoru(KartServisiApi(), kart_token="tok_ayse")
-    print(f"Ara toplam: {paket.ara_toplam()} TL, ödenecek: {tutar} TL, ödeme: "
-          f"{'başarılı' if odeme.ode(tutar) else 'başarısız'}")
+    odeme = OdemeAlKomutu(paket, hesaplayici, KartOdemeAdaptoru(KartServisiApi(), kart_token="tok_ayse"))
+    odeme.calistir()
+    print(f"Ara toplam: {paket.ara_toplam()} TL, ödenen: {odeme.tutar} TL ({paket.odeme_yontemi})")
     paket.hazirla()
     paket.yola_cikar()
     try:
@@ -52,10 +52,9 @@ def main() -> None:
     gel_al = GelAlOlusturucu().yeni_siparis("Mehmet", gozlemciler)
     gel_al.urun_ekle("Köfte Ekmek", 120)
     hesaplayici.strateji_degistir(SaatlikKampanya(saat=15))
-    tutar = hesaplayici.hesapla(gel_al)
-    kasada = KapidaOdemeAdaptoru(KapidaOdemeSistemi())
-    print(f"Ara toplam: {gel_al.ara_toplam()} TL, ödenecek: {tutar} TL, ödeme: "
-          f"{'başarılı' if kasada.ode(tutar) else 'başarısız'}")
+    odeme = OdemeAlKomutu(gel_al, hesaplayici, KapidaOdemeAdaptoru(KapidaOdemeSistemi()))
+    odeme.calistir()
+    print(f"Ara toplam: {gel_al.ara_toplam()} TL, ödenen: {odeme.tutar} TL ({gel_al.odeme_yontemi})")
     gel_al.hazirla()
     gel_al.teslim_et()
 
@@ -98,12 +97,27 @@ def main() -> None:
         print(satir)
     ev.hazirla()
 
-    # 6) Gün sonu: bütün siparişler tek defterde (Singleton)
+    # 6) Aynı işler tek bir sınıf üzerinden, alt sistem sınıfları bilinmeden (Facade)
+    baslik("Restoran sistemi ile sipariş")
+    sistem = RestoranSistemi(gozlemciler)
+    no = sistem.gel_al_siparisi_ac("Burak")
+    print(sistem.urun_ekle(no, "Kebap Menüsü"))
+    print(sistem.urun_ekle(no, "Çay"))
+    print(sistem.indirim_uygula(no, "Öğrenci indirimi (%15)"))
+    print(sistem.mutfaga_gonder(no))
+    print(sistem.kartla_ode(no))
+    print(sistem.teslim_et(no))
+
+    # 7) Gün sonu: bütün siparişler tek defterde (Singleton)
     baslik("Gün sonu: sipariş defteri")
     defter = SiparisDefteri.ornek()
     for siparis in defter.tum_siparisler():
         print(f"#{siparis.no}  {siparis.tur_adi:<13}{siparis.musteri:<8}{siparis.durum_adi}")
     print(f"Toplam {len(defter)} sipariş, açık sipariş: {len(defter.aktif_siparisler())}")
+
+    baslik("Gün sonu raporu")
+    for satir in sistem.gun_sonu_raporu().satirlar():
+        print(satir)
 
 
 if __name__ == "__main__":

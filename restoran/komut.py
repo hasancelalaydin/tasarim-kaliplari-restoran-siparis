@@ -11,17 +11,18 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 from restoran.durum import GecersizIslemHatasi
+from restoran.hatalar import RestoranHatasi
 from restoran.indirim import FiyatHesaplayici, IndirimStratejisi
 from restoran.menu_ogeleri import MenuOgesi
 from restoran.odeme import OdemeIslemcisi
 from restoran.siparis import Siparis
 
 
-class GeriAlinamazHatasi(Exception):
+class GeriAlinamazHatasi(RestoranHatasi):
     """Geri alınacak işlem yok ya da işlem geri alınamaz."""
 
 
-class OdemeReddedildiHatasi(Exception):
+class OdemeReddedildiHatasi(RestoranHatasi):
     """Ödeme servisi tahsilatı onaylamadı."""
 
 
@@ -180,6 +181,7 @@ class OdemeAlKomutu(SiparisKomutu):
             raise OdemeReddedildiHatasi(f"#{self._siparis.no} için ödeme reddedildi.")
         self.tutar = tutar
         self._siparis.odenen_tutar = tutar
+        self._siparis.odeme_yontemi = self._islemci.ad
 
     def geri_al(self) -> None:
         raise GeriAlinamazHatasi("Alınan ödeme terminalden geri alınamaz; iade ayrı yapılır.")

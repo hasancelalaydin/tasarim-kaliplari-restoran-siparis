@@ -8,12 +8,14 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING, NoReturn
 
+from restoran.hatalar import RestoranHatasi
+
 if TYPE_CHECKING:
     from restoran.menu_ogeleri import MenuOgesi
     from restoran.siparis import Siparis
 
 
-class GecersizIslemHatasi(Exception):
+class GecersizIslemHatasi(RestoranHatasi):
     """Siparişin o anki durumunda izin verilmeyen bir işlem istendi."""
 
 

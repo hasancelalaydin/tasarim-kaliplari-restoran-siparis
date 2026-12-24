@@ -31,7 +31,7 @@ Hazır örnek senaryo:
 python main.py
 ```
 
-Örnek senaryo birkaç sipariş oluşturur (paket servis, gel-al, masa) ve kalıpların birlikte çalışmasını ekrana yazar: sipariş durumları, bildirimler, indirimli tutarlar, ödeme sonuçları, garson terminalinde geri alma, kombo menü siparişinin fişi ve gün sonu özeti.
+Örnek senaryo birkaç sipariş oluşturur (paket servis, gel-al, masa) ve kalıpların birlikte çalışmasını ekrana yazar: sipariş durumları, bildirimler, indirimli tutarlar, ödeme sonuçları, garson terminalinde geri alma, kombo menü siparişinin fişi, sipariş işlemlerinin tek sınıf üzerinden yapılması ve gün sonu raporu (çok satanlar, ödeme yöntemine göre tahsilat).
 
 ## Testler
 
@@ -59,6 +59,7 @@ Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 | Singleton (Yaratımsal) – Değişiklik 1 | Restoranın tek sipariş defteri ve sipariş numaraları | Singleton: `SiparisDefteri` | `restoran/defter.py` |
 | Command (Davranışsal) – Değişiklik 1 | Garson terminali: işlem geçmişi ve son işlemi geri alma | Command: `SiparisKomutu` · ConcreteCommand: `UrunEkleKomutu`, `UrunCikarKomutu`, `IndirimUygulaKomutu`, `MutfagaGonderKomutu`, `KuryeyeVerKomutu`, `TeslimEtKomutu`, `OdemeAlKomutu`, `SiparisIptalKomutu` · Invoker: `GarsonTerminali` · Receiver: `Siparis`, `FiyatHesaplayici`, `OdemeIslemcisi` | `restoran/komut.py` |
 | Composite (Yapısal) – Değişiklik 2 | Kombo menüler: tek ürünler ve iç içe kombolar aynı şekilde fiyatlanır ve listelenir | Component: `MenuOgesi` · Leaf: `Urun` · Composite: `KomboMenu` · Client: `Siparis`, fiş, konsol menüsü | `restoran/menu_ogeleri.py`, `restoran/katalog.py` |
+| Facade (Yapısal) – Değişiklik 2 | Sipariş, menü, indirim, ödeme ve rapor işlerinin tek sınıftan yapılması | Facade: `RestoranSistemi` · Subsystem: `SiparisOlusturucu` sınıfları, `GarsonTerminali` ve komutlar, `FiyatHesaplayici`, ödeme adaptörleri, `SiparisDefteri`, katalog, `GunSonuRaporu` · Client: `main.py` | `restoran/sistem.py` |
 
 Tüm arayüzler `abc.ABC` ile soyut sınıf olarak yazılmıştır. Koddaki her rol sınıfının üstünde kalıp adını ve rolü belirten bir yorum bulunur, örneğin `# [State] ConcreteState`.
 
@@ -77,6 +78,9 @@ restoran/
   menu_ogeleri.py  Composite (ürün ve kombo menü)
   katalog.py   Restoranın ürünleri ve kombo menüleri
   fis.py       Sipariş fişi
+  rapor.py     Gün sonu raporu
+  sistem.py    Facade (sistemin tek giriş kapısı)
+  hatalar.py   Ortak hata sınıfı
   konsol.py    Konsol menüsü (her işlem bir komut)
 tests/         Birim testleri (unittest)
 docs/          Proje önerisi, değişiklik açıklamaları ve test dokümanı

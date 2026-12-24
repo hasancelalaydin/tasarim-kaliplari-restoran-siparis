@@ -8,6 +8,11 @@ from abc import ABC, abstractmethod
 
 # [Adapter] Target
 class OdemeIslemcisi(ABC):
+    @property
+    @abstractmethod
+    def ad(self) -> str:
+        """Gün sonu raporunda görünen ödeme yöntemi adı."""
+
     @abstractmethod
     def ode(self, tutar: float) -> bool:
         """Tutarı tahsil eder; başarılıysa True döner."""
@@ -42,6 +47,8 @@ class KapidaOdemeSistemi:
 
 # [Adapter] Adapter
 class KartOdemeAdaptoru(OdemeIslemcisi):
+    ad = "Kredi kartı"
+
     def __init__(self, api: KartServisiApi, kart_token: str) -> None:
         self._api = api
         self._kart_token = kart_token
@@ -53,6 +60,8 @@ class KartOdemeAdaptoru(OdemeIslemcisi):
 
 # [Adapter] Adapter
 class KapidaOdemeAdaptoru(OdemeIslemcisi):
+    ad = "Nakit"
+
     def __init__(self, sistem: KapidaOdemeSistemi) -> None:
         self._sistem = sistem
 

@@ -10,7 +10,7 @@ Proje klasöründe:
 python -m unittest discover -s tests -v
 ```
 
-Beklenen sonuç: `Ran 82 tests ... OK`
+Beklenen sonuç: `Ran 97 tests ... OK`
 
 Tek bir dosyayı çalıştırmak için, örneğin: `python -m unittest discover -s tests -p test_durum.py -v`
 
@@ -28,6 +28,8 @@ Tek bir dosyayı çalıştırmak için, örneğin: `python -m unittest discover 
 | `tests/test_menu_ogeleri.py` | Composite | 10 | Tek ürünün kendi fiyatını ve kendini vermesi; kombo fiyatının parçalardan kombo indirimiyle hesaplanması; kombo içine kombo konması ve içeriğin tek ürünlere açılması; ürün ve kombonun aynı şekilde kullanılması; indirimsiz kombo; kombonun kendini ya da üst menüsünü içerememesi; kombodan öğe çıkarma; satırların ağaç gibi girintili yazılması; geçersiz indirim oranı. |
 | `tests/test_katalog.py` | Composite | 6 | Ürünün adıyla bulunması; menüde olmayan üründe hata; Aile Menüsü'nün diğer kombolardan oluşması ve fiyatı; her kombonun parçalarından ucuz olması; komboların her seferinde yeni oluşturulması; menüde komboların ürünlerden sonra gelmesi. |
 | `tests/test_fis.py` | Composite + Strategy | 5 | Kombonun fişte içindekilerle görünmesi; indirim ve teslimatın ayrı satırlarda yazılması; kuponun ara toplamdan fazla düşülmemesi; ödenen siparişte ödenen tutar; boş sipariş. |
+| `tests/test_sistem.py` | Facade | 9 | Paket siparişinin tek sınıf üzerinden baştan sona yürütülmesi; siparişlerin ortak deftere yazılması; kombo ve tek ürünün adıyla eklenmesi; geri alma; her siparişin indiriminin ayrı olması; listelenen her indirimin seçilebilmesi; ödemeden sonra indirimin değişmemesi; bütün hataların ortak türden olması; mutfak bildirimi. |
+| `tests/test_rapor.py` | Gün sonu raporu (Composite + Facade) | 6 | Kombodaki ürünlerin satışa eklenmesi; iptal edilen siparişin satıştan sayılmaması; tahsilatın ödeme yöntemine göre ayrılması; ödendikten sonra iptal edilen siparişin iadeye yazılması; ödenmeyen siparişler; siparişsiz gün. |
 | `tests/test_konsol.py` | Konsol menüsü (Command + Singleton) | 11 | Menüden masa siparişi açılıp ürün eklenmesi, geri alınması, mutfağa gönderilmesi ve ödenmesi; paket servisin indirimli ödenip kuryeye verilmesi ve teslimi; saatlik kampanya; geçersiz seçimlerde programın durmaması; sipariş seçilmeden ürün eklenememesi; boş siparişin mutfağa gönderilememesi; kombo menünün seçilmesi; ödemeden sonra ürün ve indirimin değiştirilememesi; açık siparişler arasında seçim; iptal onayı; giriş kapanınca gün sonu özetiyle çıkış. Menü klavye yerine verilen girdilerle çalıştırılır. |
 
 ## Örnek Hesaplar

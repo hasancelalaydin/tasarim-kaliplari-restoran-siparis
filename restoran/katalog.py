@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from restoran.hatalar import RestoranHatasi
 from restoran.menu_ogeleri import KomboMenu, MenuOgesi, Urun
 
 KATALOG: dict[str, list[Urun]] = {
@@ -28,7 +29,7 @@ KATALOG: dict[str, list[Urun]] = {
 }
 
 
-class UrunBulunamadiHatasi(Exception):
+class UrunBulunamadiHatasi(RestoranHatasi):
     """Menüde olmayan bir ürün istendi."""
 
 
@@ -83,3 +84,11 @@ def numarali_menu() -> list[tuple[str, MenuOgesi]]:
     ]
     menu.extend(("Kombo Menüler", kombo) for kombo in kombo_menuler())
     return menu
+
+
+def menude_bul(ad: str) -> MenuOgesi:
+    """Tek ürünü ya da kombo menüyü adıyla bulur."""
+    for kombo in kombo_menuler():
+        if kombo.ad == ad:
+            return kombo
+    return urun_bul(ad)
