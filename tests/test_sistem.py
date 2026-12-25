@@ -49,6 +49,22 @@ class FacadeTestleri(unittest.TestCase):
         self.assertEqual(self.sistem.siparis_bilgisi(no).ogeler, (("Pide", 150),))
         self.assertEqual(len(self.sistem.islem_gecmisi()), 3)
 
+    def test_ilerlet_siradaki_adimi_secer(self):
+        paket = self.sistem.paket_siparisi_ac("Ayşe", "Kampüs Cad. 5")
+        gel_al = self.sistem.gel_al_siparisi_ac("Ali")
+        for no in (paket, gel_al):
+            self.sistem.urun_ekle(no, "Pide")
+            self.sistem.mutfaga_gonder(no)
+        self.assertEqual(self.sistem.ilerlet(paket), "#1: kuryeye verildi")
+        self.assertEqual(self.sistem.ilerlet(paket), "#1: teslim edildi")
+        self.assertEqual(self.sistem.ilerlet(gel_al), "#2: teslim edildi")
+
+    def test_teslim_edilen_siparis_listede_kalir_acik_sayilmaz(self):
+        birinci, ikinci = self.sistem.gel_al_siparisi_ac("Ali"), self.sistem.masa_siparisi_ac(2)
+        self.sistem.iptal_et(birinci)
+        self.assertEqual([b.no for b in self.sistem.siparisler()], [birinci, ikinci])
+        self.assertEqual([b.no for b in self.sistem.acik_siparisler()], [ikinci])
+
     def test_her_siparisin_indirimi_ayridir(self):
         birinci, ikinci = self.sistem.masa_siparisi_ac(1), self.sistem.masa_siparisi_ac(2)
         for no in (birinci, ikinci):

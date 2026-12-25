@@ -12,7 +12,7 @@ from abc import abstractmethod
 
 from restoran.bildirim import SiparisGozlemcisi, SiparisYayincisi
 from restoran.defter import SiparisDefteri
-from restoran.durum import AlindiDurumu, GecersizIslemHatasi, IptalDurumu, SiparisDurumu
+from restoran.durum import AlindiDurumu, GecersizIslemHatasi, IptalDurumu, SiparisDurumu, YoldaDurumu
 from restoran.menu_ogeleri import MenuOgesi, Urun
 
 __all__ = ["Siparis", "PaketServisSiparisi", "GelAlSiparisi", "MasaSiparisi", "Urun"]
@@ -60,6 +60,10 @@ class Siparis(SiparisYayincisi):
     @property
     def iptal_edildi(self) -> bool:
         return isinstance(self._durum, IptalDurumu)
+
+    @property
+    def yolda(self) -> bool:
+        return isinstance(self._durum, YoldaDurumu)
 
     @property
     def odendi(self) -> bool:

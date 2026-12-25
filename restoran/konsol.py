@@ -1,52 +1,18 @@
 """Konsol menüsü: restoran sistemini garson gözünden kullanmak için.
 
-Menüde seçilen her işlem bir komut nesnesi olarak GarsonTerminali'ne verilir
-(Command). Açık siparişler tek sipariş defterinden okunur (Singleton).
+Menü yalnızca RestoranSistemi ile konuşur (Facade). Siparişin nasıl
+oluşturulduğunu, indirimin nasıl hesaplandığını ya da ödemenin hangi servisle
+alındığını bilmez; seçili siparişin numarasını tutar ve isteği sisteme iletir.
 Giriş ve çıkış fonksiyonları dışarıdan verilebildiği için menü testlerde de
 gerçek klavye olmadan çalıştırılabilir.
 """
 
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Callable, Iterable
+from typing import Callable, Sequence
 
-from restoran.bildirim import KuryeBildirimi, MusteriBildirimi, MutfakEkrani, SiparisGozlemcisi
-from restoran.defter import SiparisBulunamadiHatasi, SiparisDefteri
-from restoran.durum import GecersizIslemHatasi
-from restoran.fabrika import GelAlOlusturucu, MasaOlusturucu, PaketServisOlusturucu, SiparisOlusturucu
-from restoran.fis import fis_satirlari
-from restoran.indirim import (
-    FiyatHesaplayici,
-    IndirimStratejisi,
-    IndirimYok,
-    KuponIndirimi,
-    OgrenciIndirimi,
-    SaatlikKampanya,
-)
-from restoran.katalog import numarali_menu
-from restoran.komut import (
-    GarsonTerminali,
-    GeriAlinamazHatasi,
-    IndirimUygulaKomutu,
-    KuryeyeVerKomutu,
-    MutfagaGonderKomutu,
-    OdemeAlKomutu,
-    OdemeReddedildiHatasi,
-    SiparisIptalKomutu,
-    SiparisKomutu,
-    TeslimEtKomutu,
-    UrunCikarKomutu,
-    UrunEkleKomutu,
-)
-from restoran.odeme import (
-    KapidaOdemeAdaptoru,
-    KapidaOdemeSistemi,
-    KartOdemeAdaptoru,
-    KartServisiApi,
-    OdemeIslemcisi,
-)
-from restoran.siparis import Siparis
+from restoran.hatalar import RestoranHatasi
+from restoran.sistem import RestoranSistemi, SiparisBilgisi
 
 ISLEM_ADLARI = [
     ("1", "Yeni sipariş aç"),
@@ -62,48 +28,37 @@ ISLEM_ADLARI = [
     ("11", "Son işlemi geri al"),
     ("12", "Açık siparişler"),
     ("13", "İşlem geçmişi"),
+    ("14", "Gün sonu raporu"),
     ("0", "Çıkış"),
 ]
-
-BEKLENEN_HATALAR = (
-    GecersizIslemHatasi,
-    GeriAlinamazHatasi,
-    OdemeReddedildiHatasi,
-    SiparisBulunamadiHatasi,
-)
-
-
-def _simdiki_saat() -> int:
-    return datetime.now().hour
 
 
 class _CikisIstegi(Exception):
     """Giriş kapandı (Ctrl+Z / Ctrl+D); menüden düzgünce çıkılır."""
 
 
+# [Facade] Client
 class KonsolMenusu:
     def __init__(
         self,
+        sistem: RestoranSistemi,
         giris: Callable[[str], str] = input,
         cikis: Callable[[str], None] = print,
-        gozlemciler: Iterable[SiparisGozlemcisi] | None = None,
-        saat: Callable[[], int] | None = None,
     ) -> None:
+        self._sistem = sistem
         self._giris = giris
         self._yaz = cikis
-        self._saat = saat or _simdiki_saat
-        if gozlemciler is None:
-            gozlemciler = [MusteriBildirimi(), MutfakEkrani(), KuryeBildirimi()]
-        self._gozlemciler = list(gozlemciler)
-        self._terminal = GarsonTerminali()
-        self._defter = SiparisDefteri.ornek()
-        self._hesaplayicilar: dict[int, FiyatHesaplayici] = {}
-        self._kasa = KapidaOdemeSistemi()
-        self._kart_servisi = KartServisiApi()
-        self._secili: Siparis | None = None
-        self._islemler: dict[str, Callable[[], None]] = {
+        self._secili_no: int | None = None
+        self._genel_islemler: dict[str, Callable[[], None]] = {
             "1": self._yeni_siparis,
             "2": self._siparis_sec,
+            "11": self._geri_al,
+            "12": self._acik_siparisler,
+            "13": self._islem_gecmisi,
+            "14": self._gun_sonu_raporu,
+        }
+        # Bu işlemler seçili siparişin numarasıyla çağrılır.
+        self._siparis_islemleri: dict[str, Callable[[int], None]] = {
             "3": self._urun_ekle,
             "4": self._urun_cikar,
             "5": self._indirim_sec,
@@ -112,9 +67,6 @@ class KonsolMenusu:
             "8": self._odeme_al,
             "9": self._siparisi_ilerlet,
             "10": self._iptal_et,
-            "11": self._geri_al,
-            "12": self._acik_siparisler,
-            "13": self._islem_gecmisi,
         }
 
     # --- Ana döngü ---------------------------------------------------------
@@ -127,28 +79,35 @@ class KonsolMenusu:
                 secim = self._sor("Seçiminiz: ")
                 if secim == "0":
                     break
-                islem = self._islemler.get(secim)
-                if islem is None:
-                    self._yaz("Geçersiz seçim.")
-                    continue
-                islem()
+                self._islemi_yap(secim)
             except _CikisIstegi:
                 break
-            except BEKLENEN_HATALAR as hata:
+            except RestoranHatasi as hata:
                 self._yaz(f"Hata: {hata}")
-        self._gun_sonu()
+        self._yaz("")
+        self._gun_sonu_raporu()
+
+    def _islemi_yap(self, secim: str) -> None:
+        if secim in self._genel_islemler:
+            self._genel_islemler[secim]()
+        elif secim not in self._siparis_islemleri:
+            self._yaz("Geçersiz seçim.")
+        elif self._secili_no is None:
+            self._yaz("Önce bir sipariş açın veya seçin.")
+        else:
+            self._siparis_islemleri[secim](self._secili_no)
 
     def _menuyu_yaz(self) -> None:
         self._yaz("")
-        if self._secili is None:
+        if self._secili_no is None:
             self._yaz("Seçili sipariş: yok")
         else:
-            s = self._secili
-            self._yaz(f"Seçili sipariş: #{s.no} {s.tur_adi} - {s.musteri} ({s.durum_adi})")
+            s = self._sistem.siparis_bilgisi(self._secili_no)
+            self._yaz(f"Seçili sipariş: #{s.no} {s.tur} - {s.musteri} ({s.durum})")
         for kod, ad in ISLEM_ADLARI:
             self._yaz(f"{kod:>3}) {ad}")
 
-    # --- Giriş yardımcıları ------------------------------------------------
+    # --- Giriş ve çıkış yardımcıları ---------------------------------------
 
     def _sor(self, soru: str) -> str:
         try:
@@ -158,7 +117,7 @@ class KonsolMenusu:
 
     def _sayi_sor(self, soru: str, en_az: int, en_cok: int) -> int | None:
         metin = self._sor(soru)
-        if not metin.isdigit() or not en_az <= int(metin) <= en_cok:
+        if not metin.isdecimal() or not en_az <= int(metin) <= en_cok:
             self._yaz(f"Geçersiz giriş, {en_az}-{en_cok} arası bir sayı girin.")
             return None
         return int(metin)
@@ -170,67 +129,88 @@ class KonsolMenusu:
             return None
         return metin
 
-    def _secili_siparis(self) -> Siparis | None:
-        if self._secili is None:
-            self._yaz("Önce bir sipariş açın veya seçin.")
-        return self._secili
+    def _listeden_sec(self, soru: str, satirlar: Sequence[str]) -> int | None:
+        """Satırları numaralandırıp yazar, seçilenin sırasını (0'dan başlar) döner."""
+        for i, satir in enumerate(satirlar, start=1):
+            self._yaz(f"  {i:>2}) {satir}")
+        secim = self._sayi_sor(soru, 1, len(satirlar))
+        return None if secim is None else secim - 1
 
-    def _komut_calistir(self, komut: SiparisKomutu) -> None:
-        self._terminal.calistir(komut)
-        self._yaz(f"Tamam: {komut.aciklama}")
+    def _siparisleri_yaz(self, siparisler: Sequence[SiparisBilgisi]) -> None:
+        for s in siparisler:
+            odeme = "ödendi" if s.odendi else ""
+            self._yaz(f"  #{s.no:<3}{s.tur:<13}{s.musteri:<14}{s.durum:<15}{odeme}".rstrip())
 
-    def _hesaplayici(self, siparis: Siparis) -> FiyatHesaplayici:
-        return self._hesaplayicilar.setdefault(siparis.no, FiyatHesaplayici())
+    def _tamam(self, aciklama: str) -> None:
+        self._yaz(f"Tamam: {aciklama}")
 
-    # --- Menü işlemleri ----------------------------------------------------
+    # --- Genel işlemler ----------------------------------------------------
 
     def _yeni_siparis(self) -> None:
         self._yaz("Sipariş türü: 1) Masa  2) Gel-al  3) Paket servis")
         tur = self._sayi_sor("Tür: ", 1, 3)
         if tur is None:
             return
-        olusturucu: SiparisOlusturucu
-        if tur == 1:
-            masa_no = self._sayi_sor("Masa no (1-40): ", 1, 40)
-            if masa_no is None:
-                return
-            olusturucu, musteri = MasaOlusturucu(masa_no), f"Masa {masa_no}"
-        elif tur == 2:
-            ad = self._metin_sor("Müşteri adı: ")
-            if ad is None:
-                return
-            olusturucu, musteri = GelAlOlusturucu(), ad
-        else:
-            ad = self._metin_sor("Müşteri adı: ")
-            if ad is None:
-                return
-            adres = self._metin_sor("Teslimat adresi: ")
-            if adres is None:
-                return
-            olusturucu, musteri = PaketServisOlusturucu(adres), ad
+        no = self._masa_ac() if tur == 1 else self._musteri_siparisi_ac(paket=tur == 3)
+        if no is None:
+            return
+        self._secili_no = no
+        self._yaz(f"#{no} numaralı {self._sistem.siparis_bilgisi(no).tur} siparişi açıldı.")
 
-        siparis = olusturucu.yeni_siparis(musteri, self._gozlemciler)
-        self._hesaplayicilar[siparis.no] = FiyatHesaplayici()
-        self._secili = siparis
-        self._yaz(f"#{siparis.no} numaralı {siparis.tur_adi} siparişi açıldı.")
+    def _masa_ac(self) -> int | None:
+        masa_no = self._sayi_sor("Masa no (1-40): ", 1, 40)
+        return None if masa_no is None else self._sistem.masa_siparisi_ac(masa_no)
+
+    def _musteri_siparisi_ac(self, paket: bool) -> int | None:
+        ad = self._metin_sor("Müşteri adı: ")
+        if ad is None:
+            return None
+        if not paket:
+            return self._sistem.gel_al_siparisi_ac(ad)
+        adres = self._metin_sor("Teslimat adresi: ")
+        return None if adres is None else self._sistem.paket_siparisi_ac(ad, adres)
 
     def _siparis_sec(self) -> None:
-        aciklar = self._defter.aktif_siparisler()
+        # Teslim edilip henüz ödenmemiş sipariş de seçilebilsin diye yalnızca
+        # açık olanlar değil, günün bütün siparişleri listelenir.
+        siparisler = self._sistem.siparisler()
+        if not siparisler:
+            self._yaz("Henüz sipariş açılmadı.")
+            return
+        self._siparisleri_yaz(siparisler)
+        no = self._sayi_sor("Sipariş no: ", 1, siparisler[-1].no)
+        if no is None:
+            return
+        self._secili_no = self._sistem.siparis_bilgisi(no).no
+        self._yaz(f"#{no} numaralı sipariş seçildi.")
+
+    def _geri_al(self) -> None:
+        self._yaz(self._sistem.geri_al())
+
+    def _acik_siparisler(self) -> None:
+        aciklar = self._sistem.acik_siparisler()
         if not aciklar:
             self._yaz("Açık sipariş yok.")
             return
-        self._acik_siparisler()
-        no = self._sayi_sor("Sipariş no: ", 1, len(self._defter))
-        if no is None:
-            return
-        self._secili = self._defter.bul(no)
-        self._yaz(f"#{no} numaralı sipariş seçildi.")
+        self._siparisleri_yaz(aciklar)
 
-    def _urun_ekle(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is None:
+    def _islem_gecmisi(self) -> None:
+        gecmis = self._sistem.islem_gecmisi()
+        if not gecmis:
+            self._yaz("Henüz işlem yapılmadı.")
             return
-        menu = numarali_menu()
+        for i, satir in enumerate(gecmis, start=1):
+            self._yaz(f"  {i:>2}. {satir}")
+
+    def _gun_sonu_raporu(self) -> None:
+        self._yaz("=== Gün sonu ===")
+        for satir in self._sistem.gun_sonu_raporu().satirlar():
+            self._yaz(satir)
+
+    # --- Seçili siparişin işlemleri ----------------------------------------
+
+    def _urun_ekle(self, no: int) -> None:
+        menu = self._sistem.menu()
         onceki_kategori = None
         for i, (kategori, oge) in enumerate(menu, start=1):
             if kategori != onceki_kategori:
@@ -242,123 +222,48 @@ class KonsolMenusu:
                 satir += f"  ({', '.join(urun.ad for urun in icerik)})"
             self._yaz(satir)
         secim = self._sayi_sor("Ürün no: ", 1, len(menu))
-        if secim is None:
-            return
-        self._komut_calistir(UrunEkleKomutu(siparis, menu[secim - 1][1]))
+        if secim is not None:
+            self._tamam(self._sistem.urun_ekle(no, menu[secim - 1][1].ad))
 
-    def _urun_cikar(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is None:
-            return
-        if not siparis.urunler:
+    def _urun_cikar(self, no: int) -> None:
+        ogeler = self._sistem.siparis_bilgisi(no).ogeler
+        if not ogeler:
             self._yaz("Siparişte ürün yok.")
             return
-        for i, oge in enumerate(siparis.urunler, start=1):
-            self._yaz(f"  {i:>2}) {oge.ad} ({oge.toplam_fiyat():g} TL)")
-        secim = self._sayi_sor("Çıkarılacak ürün no: ", 1, len(siparis.urunler))
-        if secim is None:
-            return
-        self._komut_calistir(UrunCikarKomutu(siparis, siparis.urunler[secim - 1].ad))
+        secim = self._listeden_sec(
+            "Çıkarılacak ürün no: ", [f"{ad} ({fiyat:g} TL)" for ad, fiyat in ogeler]
+        )
+        if secim is not None:
+            self._tamam(self._sistem.urun_cikar(no, ogeler[secim][0]))
 
-    def _indirim_sec(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is None:
-            return
-        if siparis.odendi:
-            self._yaz("Ödemesi alınan siparişin indirimi değiştirilemez.")
-            return
-        secenekler: list[IndirimStratejisi] = [
-            IndirimYok(),
-            OgrenciIndirimi(),
-            KuponIndirimi(tutar=50, alt_limit=200),
-            SaatlikKampanya(saat=self._saat()),
-        ]
-        for i, strateji in enumerate(secenekler, start=1):
-            self._yaz(f"  {i}) {strateji.ad}")
-        secim = self._sayi_sor("İndirim: ", 1, len(secenekler))
-        if secim is None:
-            return
-        komut = IndirimUygulaKomutu(self._hesaplayici(siparis), secenekler[secim - 1])
-        self._komut_calistir(komut)
+    def _indirim_sec(self, no: int) -> None:
+        indirimler = self._sistem.indirimler()
+        secim = self._listeden_sec("İndirim: ", indirimler)
+        if secim is not None:
+            self._tamam(self._sistem.indirim_uygula(no, indirimler[secim]))
 
-    def _fisi_goster(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is None:
-            return
-        for satir in fis_satirlari(siparis, self._hesaplayici(siparis)):
+    def _fisi_goster(self, no: int) -> None:
+        for satir in self._sistem.fis(no):
             self._yaz(satir)
-        self._yaz(f"Durum: {siparis.durum_adi}")
+        self._yaz(f"Durum: {self._sistem.siparis_bilgisi(no).durum}")
 
-    def _mutfaga_gonder(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is not None:
-            self._komut_calistir(MutfagaGonderKomutu(siparis))
+    def _mutfaga_gonder(self, no: int) -> None:
+        self._tamam(self._sistem.mutfaga_gonder(no))
 
-    def _odeme_al(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is None:
-            return
+    def _odeme_al(self, no: int) -> None:
         self._yaz("Ödeme yöntemi: 1) Kredi kartı  2) Nakit / kapıda ödeme")
         yontem = self._sayi_sor("Yöntem: ", 1, 2)
-        if yontem is None:
-            return
-        islemci: OdemeIslemcisi
         if yontem == 1:
-            islemci = KartOdemeAdaptoru(self._kart_servisi, kart_token=f"pos-{siparis.no}")
-        else:
-            islemci = KapidaOdemeAdaptoru(self._kasa)
-        self._komut_calistir(OdemeAlKomutu(siparis, self._hesaplayici(siparis), islemci))
+            self._tamam(self._sistem.kartla_ode(no))
+        elif yontem == 2:
+            self._tamam(self._sistem.nakit_ode(no))
 
-    def _siparisi_ilerlet(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is None:
-            return
-        # Kurye gereken sipariş önce kuryeye verilir; yoldaysa ya da kurye
-        # gerekmiyorsa sıradaki adım teslimdir. Kurallara State karar verir.
-        komut: SiparisKomutu
-        if siparis.kurye_gerekir and siparis.durum_adi != "Yolda":
-            komut = KuryeyeVerKomutu(siparis)
-        else:
-            komut = TeslimEtKomutu(siparis)
-        self._komut_calistir(komut)
+    def _siparisi_ilerlet(self, no: int) -> None:
+        self._tamam(self._sistem.ilerlet(no))
 
-    def _iptal_et(self) -> None:
-        siparis = self._secili_siparis()
-        if siparis is None:
-            return
-        cevap = self._sor(f"#{siparis.no} iptal edilsin mi? (e/h): ").lower()
+    def _iptal_et(self, no: int) -> None:
+        cevap = self._sor(f"#{no} iptal edilsin mi? (e/h): ").lower()
         if cevap != "e":
             self._yaz("İptal vazgeçildi.")
             return
-        self._komut_calistir(SiparisIptalKomutu(siparis))
-
-    def _geri_al(self) -> None:
-        self._yaz(self._terminal.geri_al())
-
-    def _acik_siparisler(self) -> None:
-        aciklar = self._defter.aktif_siparisler()
-        if not aciklar:
-            self._yaz("Açık sipariş yok.")
-            return
-        for s in aciklar:
-            self._yaz(f"  #{s.no:<3}{s.tur_adi:<13}{s.musteri:<14}{s.durum_adi}")
-
-    def _islem_gecmisi(self) -> None:
-        gecmis = self._terminal.gecmis()
-        if not gecmis:
-            self._yaz("Henüz işlem yapılmadı.")
-            return
-        for i, satir in enumerate(gecmis, start=1):
-            self._yaz(f"  {i:>2}. {satir}")
-
-    def _gun_sonu(self) -> None:
-        self._yaz("")
-        self._yaz("=== Gün sonu ===")
-        siparisler = self._defter.tum_siparisler()
-        if not siparisler:
-            self._yaz("Bugün sipariş alınmadı.")
-            return
-        for durum, adet in self._defter.durum_ozeti().items():
-            self._yaz(f"  {durum}: {adet}")
-        tahsilat = sum(s.odenen_tutar or 0 for s in siparisler)
-        self._yaz(f"Toplam {len(siparisler)} sipariş, tahsilat: {tahsilat:g} TL")
+        self._tamam(self._sistem.iptal_et(no))

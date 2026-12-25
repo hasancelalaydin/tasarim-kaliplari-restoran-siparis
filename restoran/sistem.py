@@ -151,6 +151,15 @@ class RestoranSistemi:
     def teslim_et(self, no: int) -> str:
         return self._calistir(TeslimEtKomutu(self._defter.bul(no)))
 
+    def ilerlet(self, no: int) -> str:
+        """Mutfaktan çıkan siparişin sıradaki adımı: kurye gerekiyorsa kuryeye
+        verilir, yoldaysa ya da kurye gerekmiyorsa teslim edilir. Adımın o anki
+        durumda geçerli olup olmadığına yine State karar verir."""
+        siparis = self._defter.bul(no)
+        if siparis.kurye_gerekir and not siparis.yolda:
+            return self.kuryeye_ver(no)
+        return self.teslim_et(no)
+
     def iptal_et(self, no: int) -> str:
         return self._calistir(SiparisIptalKomutu(self._defter.bul(no)))
 
@@ -177,6 +186,10 @@ class RestoranSistemi:
 
     def siparis_bilgisi(self, no: int) -> SiparisBilgisi:
         return self._bilgi(self._defter.bul(no))
+
+    def siparisler(self) -> list[SiparisBilgisi]:
+        """Günün bütün siparişleri, numara sırasıyla."""
+        return [self._bilgi(siparis) for siparis in self._defter.tum_siparisler()]
 
     def acik_siparisler(self) -> list[SiparisBilgisi]:
         return [self._bilgi(siparis) for siparis in self._defter.aktif_siparisler()]

@@ -23,7 +23,7 @@ Etkileşimli menü (garson terminali):
 python menu.py
 ```
 
-Menüden sipariş açılır (masa, gel-al, paket servis), restoran menüsünden ürün ya da kombo menü eklenir veya çıkarılır, sipariş fişi görüntülenir, indirim seçilir, sipariş mutfağa gönderilir, ödeme kartla ya da nakit alınır ve sipariş kuryeye verilip teslim edilir. Son işlemler "Son işlemi geri al" ile geri alınabilir; açık siparişler ve işlem geçmişi menüden görülür. Çıkışta gün sonu özeti yazılır.
+Menüden sipariş açılır (masa, gel-al, paket servis), restoran menüsünden ürün ya da kombo menü eklenir veya çıkarılır, sipariş fişi görüntülenir, indirim seçilir, sipariş mutfağa gönderilir, ödeme kartla ya da nakit alınır ve sipariş kuryeye verilip teslim edilir. Son işlemler "Son işlemi geri al" ile geri alınabilir; açık siparişler, işlem geçmişi ve gün sonu raporu menüden görülür. Çıkışta da gün sonu raporu yazılır.
 
 Hazır örnek senaryo:
 
@@ -58,8 +58,8 @@ Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 | Observer (Davranışsal) | Durum bildirimleri | Subject: `SiparisYayincisi` · ConcreteSubject: `Siparis` · Observer: `SiparisGozlemcisi` · ConcreteObserver: `MusteriBildirimi`, `MutfakEkrani`, `KuryeBildirimi` | `restoran/bildirim.py`, `restoran/siparis.py` |
 | Singleton (Yaratımsal) – Değişiklik 1 | Restoranın tek sipariş defteri ve sipariş numaraları | Singleton: `SiparisDefteri` | `restoran/defter.py` |
 | Command (Davranışsal) – Değişiklik 1 | Garson terminali: işlem geçmişi ve son işlemi geri alma | Command: `SiparisKomutu` · ConcreteCommand: `UrunEkleKomutu`, `UrunCikarKomutu`, `IndirimUygulaKomutu`, `MutfagaGonderKomutu`, `KuryeyeVerKomutu`, `TeslimEtKomutu`, `OdemeAlKomutu`, `SiparisIptalKomutu` · Invoker: `GarsonTerminali` · Receiver: `Siparis`, `FiyatHesaplayici`, `OdemeIslemcisi` | `restoran/komut.py` |
-| Composite (Yapısal) – Değişiklik 2 | Kombo menüler: tek ürünler ve iç içe kombolar aynı şekilde fiyatlanır ve listelenir | Component: `MenuOgesi` · Leaf: `Urun` · Composite: `KomboMenu` · Client: `Siparis`, fiş, konsol menüsü | `restoran/menu_ogeleri.py`, `restoran/katalog.py` |
-| Facade (Yapısal) – Değişiklik 2 | Sipariş, menü, indirim, ödeme ve rapor işlerinin tek sınıftan yapılması | Facade: `RestoranSistemi` · Subsystem: `SiparisOlusturucu` sınıfları, `GarsonTerminali` ve komutlar, `FiyatHesaplayici`, ödeme adaptörleri, `SiparisDefteri`, katalog, `GunSonuRaporu` · Client: `main.py` | `restoran/sistem.py` |
+| Composite (Yapısal) – Değişiklik 2 | Kombo menüler: tek ürünler ve iç içe kombolar aynı şekilde fiyatlanır ve listelenir | Component: `MenuOgesi` · Leaf: `Urun` · Composite: `KomboMenu` · Client: `Siparis`, `GunSonuRaporu`, fiş, konsol menüsü | `restoran/menu_ogeleri.py`, `restoran/katalog.py` |
+| Facade (Yapısal) – Değişiklik 2 | Sipariş, menü, indirim, ödeme ve rapor işlerinin tek sınıftan yapılması | Facade: `RestoranSistemi` · Subsystem: `SiparisOlusturucu` sınıfları, `GarsonTerminali` ve komutlar, `FiyatHesaplayici`, ödeme adaptörleri, `SiparisDefteri`, katalog, `GunSonuRaporu` · Client: `KonsolMenusu`, `main.py` | `restoran/sistem.py`, `restoran/konsol.py` |
 
 Tüm arayüzler `abc.ABC` ile soyut sınıf olarak yazılmıştır. Koddaki her rol sınıfının üstünde kalıp adını ve rolü belirten bir yorum bulunur, örneğin `# [State] ConcreteState`.
 
@@ -81,7 +81,7 @@ restoran/
   rapor.py     Gün sonu raporu
   sistem.py    Facade (sistemin tek giriş kapısı)
   hatalar.py   Ortak hata sınıfı
-  konsol.py    Konsol menüsü (her işlem bir komut)
+  konsol.py    Konsol menüsü (yalnızca Facade ile konuşur)
 tests/         Birim testleri (unittest)
 docs/          Proje önerisi, değişiklik açıklamaları ve test dokümanı
 menu.py        Etkileşimli menü

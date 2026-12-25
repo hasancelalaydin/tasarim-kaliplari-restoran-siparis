@@ -3,6 +3,7 @@ import unittest
 from restoran.bildirim import KuryeBildirimi, MusteriBildirimi, MutfakEkrani
 from restoran.defter import SiparisDefteri
 from restoran.konsol import KonsolMenusu
+from restoran.sistem import RestoranSistemi
 
 # Menüdeki ürün numaraları (restoran/katalog.py sırası)
 ADANA, PIDE, LAHMACUN, AYRAN, AILE_MENUSU = "3", "6", "5", "10", "16"
@@ -28,7 +29,7 @@ class KonsolMenusuTestleri(unittest.TestCase):
                 raise EOFError from None
 
         gozlemciler = [MusteriBildirimi(sessiz=True), MutfakEkrani(sessiz=True), KuryeBildirimi(sessiz=True)]
-        KonsolMenusu(giris, cikti.append, gozlemciler, saat=saat_15).calistir()
+        KonsolMenusu(RestoranSistemi(gozlemciler, saat_15), giris, cikti.append).calistir()
         return cikti
 
     def test_masa_siparisi_menuden_acilir_ve_odenir(self):
@@ -44,7 +45,7 @@ class KonsolMenusuTestleri(unittest.TestCase):
         self.assertEqual([u.ad for u in siparis.urunler], ["Adana Kebap"])
         self.assertEqual(siparis.durum_adi, "Hazırlanıyor")
         self.assertEqual(siparis.odenen_tutar, 260.0)
-        self.assertIn("Toplam 1 sipariş, tahsilat: 260 TL", cikti)
+        self.assertIn("Toplam tahsilat: 260.00 TL", cikti)
 
     def test_paket_servis_kuryeye_verilip_teslim_edilir(self):
         self.calistir([
@@ -71,9 +72,9 @@ class KonsolMenusuTestleri(unittest.TestCase):
         self.assertEqual(siparis.ara_toplam(), 624.15)
 
     def test_odemeden_sonra_urun_ve_indirim_degismez(self):
-        cikti = self.calistir(["1", "1", "4", "3", PIDE, "8", "2", "3", AYRAN, "5", "0"])
+        cikti = self.calistir(["1", "1", "4", "3", PIDE, "8", "2", "3", AYRAN, "5", "2", "0"])
         self.assertIn("Hata: Ödemesi alınan siparişin ürünleri değiştirilemez.", cikti)
-        self.assertIn("Ödemesi alınan siparişin indirimi değiştirilemez.", cikti)
+        self.assertIn("Hata: Ödemesi alınan siparişin indirimi değiştirilemez.", cikti)
         self.assertEqual(SiparisDefteri.ornek().bul(1).ara_toplam(), 150)
 
     def test_gecersiz_secim_programi_durdurmaz(self):
@@ -100,6 +101,26 @@ class KonsolMenusuTestleri(unittest.TestCase):
         defter = SiparisDefteri.ornek()
         self.assertEqual([u.ad for u in defter.bul(1).urunler], ["Pide"])
         self.assertEqual(defter.bul(2).urunler, [])
+
+    def test_teslimden_sonra_odenmeyen_siparis_secilip_odenir(self):
+        self.calistir([
+            "1", "2", "Ali", "3", PIDE, "7", "9",  # teslim edildi, ödenmedi
+            "1", "1", "8", "10", "e",              # ikinci sipariş iptal, açık sipariş kalmadı
+            "2", "1", "8", "2",                    # ilk siparişe dönülüp ödeme alınır
+            "0",
+        ])
+        self.assertEqual(SiparisDefteri.ornek().bul(1).odenen_tutar, 150)
+
+    def test_urun_listeden_cikarilir(self):
+        cikti = self.calistir(["1", "1", "4", "3", PIDE, "3", AYRAN, "4", "1", "0"])
+        self.assertIn("Tamam: #1: Pide çıkarıldı", cikti)
+        self.assertEqual([u.ad for u in SiparisDefteri.ornek().bul(1).urunler], ["Ayran"])
+
+    def test_gun_sonu_raporu_menuden_gorulur(self):
+        cikti = self.calistir(["1", "1", "4", "3", AILE_MENUSU, "14", "0"])
+        # Bir kez menüden, bir kez çıkışta yazılır.
+        self.assertEqual(cikti.count("=== Gün sonu ==="), 2)
+        self.assertEqual(cikti.count("Ödemesi alınmayan siparişler: #1"), 2)
 
     def test_iptal_onay_ister(self):
         cikti = self.calistir(["1", "2", "Ali", "10", "h", "10", "e", "0"])
