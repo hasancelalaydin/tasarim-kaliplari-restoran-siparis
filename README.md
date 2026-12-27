@@ -46,6 +46,7 @@ Ayrıntılar: [docs/TEST.md](docs/TEST.md)
 | Değişiklik | Eklenen kalıplar | Eklenen özellikler | Açıklama | Git etiketi |
 | --- | --- | --- | --- | --- |
 | Değişiklik 1 | Singleton, Command | Tek sipariş defteri ve gün sonu özeti; garson terminalinde işlem geçmişi ve geri alma; konsol menüsü (`python menu.py`) | [docs/degisiklik1_aciklama.pdf](docs/degisiklik1_aciklama.pdf) | `degisiklik-1` |
+| Değişiklik 2 | Composite, Facade | Kombo menüler; sipariş fişi; gün sonu raporu; konsol menüsünün tek sınıf (`RestoranSistemi`) üzerinden çalışması | [docs/degisiklik2_aciklama.pdf](docs/degisiklik2_aciklama.pdf) | `degisiklik-2` |
 
 ## Kullanılan Tasarım Kalıpları
 
