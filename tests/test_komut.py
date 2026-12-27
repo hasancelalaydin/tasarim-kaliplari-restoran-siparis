@@ -67,9 +67,18 @@ class CommandTestleri(unittest.TestCase):
     def test_indirim_geri_alininca_onceki_strateji_doner(self):
         hesaplayici = FiyatHesaplayici()
         self.siparis.urun_ekle("Pide", 100)
-        self.terminal.calistir(IndirimUygulaKomutu(hesaplayici, OgrenciIndirimi()))
+        self.terminal.calistir(IndirimUygulaKomutu(self.siparis, hesaplayici, OgrenciIndirimi()))
         self.assertEqual(hesaplayici.hesapla(self.siparis), 85.0)
         self.terminal.geri_al()
+        self.assertEqual(hesaplayici.hesapla(self.siparis), 100.0)
+
+    def test_odenen_siparisin_indirimi_degismez(self):
+        hesaplayici = FiyatHesaplayici()
+        self.siparis.urun_ekle("Pide", 100)
+        kasa = KapidaOdemeAdaptoru(KapidaOdemeSistemi())
+        self.terminal.calistir(OdemeAlKomutu(self.siparis, hesaplayici, kasa))
+        with self.assertRaises(GecersizIslemHatasi):
+            self.terminal.calistir(IndirimUygulaKomutu(self.siparis, hesaplayici, OgrenciIndirimi()))
         self.assertEqual(hesaplayici.hesapla(self.siparis), 100.0)
 
     def test_mutfaga_gonderilince_onceki_islemler_geri_alinamaz(self):

@@ -77,7 +77,7 @@ def main() -> None:
     terminal.calistir(UrunEkleKomutu(masa12, urun_bul("Adana Kebap")))
     terminal.calistir(UrunEkleKomutu(masa12, urun_bul("Kola")))
     print(terminal.geri_al())  # müşteri kolayı istemedi
-    terminal.calistir(IndirimUygulaKomutu(masa12_hesap, OgrenciIndirimi()))
+    terminal.calistir(IndirimUygulaKomutu(masa12, masa12_hesap, OgrenciIndirimi()))
     terminal.calistir(MutfagaGonderKomutu(masa12))
     try:
         terminal.geri_al()

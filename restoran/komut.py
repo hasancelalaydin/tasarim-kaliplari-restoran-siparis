@@ -80,16 +80,21 @@ class UrunCikarKomutu(SiparisKomutu):
 
 # [Command] ConcreteCommand
 class IndirimUygulaKomutu(SiparisKomutu):
-    def __init__(self, hesaplayici: FiyatHesaplayici, strateji: IndirimStratejisi) -> None:
+    def __init__(
+        self, siparis: Siparis, hesaplayici: FiyatHesaplayici, strateji: IndirimStratejisi
+    ) -> None:
+        self._siparis = siparis
         self._hesaplayici = hesaplayici
         self._yeni = strateji
         self._onceki: IndirimStratejisi | None = None
 
     @property
     def aciklama(self) -> str:
-        return f"İndirim seçildi: {self._yeni.ad}"
+        return f"#{self._siparis.no}: indirim seçildi - {self._yeni.ad}"
 
     def calistir(self) -> None:
+        if self._siparis.odendi:
+            raise GecersizIslemHatasi("Ödemesi alınan siparişin indirimi değiştirilemez.")
         self._onceki = self._hesaplayici.strateji
         self._hesaplayici.strateji_degistir(self._yeni)
 

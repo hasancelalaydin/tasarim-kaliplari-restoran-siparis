@@ -17,7 +17,6 @@ from typing import Callable, Iterable
 
 from restoran.bildirim import KuryeBildirimi, MusteriBildirimi, MutfakEkrani, SiparisGozlemcisi
 from restoran.defter import SiparisDefteri
-from restoran.durum import GecersizIslemHatasi
 from restoran.fabrika import GelAlOlusturucu, MasaOlusturucu, PaketServisOlusturucu, SiparisOlusturucu
 from restoran.fis import fis_satirlari
 from restoran.hatalar import RestoranHatasi
@@ -125,11 +124,9 @@ class RestoranSistemi:
 
     def indirim_uygula(self, no: int, ad: str) -> str:
         siparis = self._defter.bul(no)
-        if siparis.odendi:
-            raise GecersizIslemHatasi("Ödemesi alınan siparişin indirimi değiştirilemez.")
         for strateji in self._indirim_secenekleri():
             if strateji.ad == ad:
-                return self._calistir(IndirimUygulaKomutu(self._hesaplayici(no), strateji))
+                return self._calistir(IndirimUygulaKomutu(siparis, self._hesaplayici(no), strateji))
         raise GecersizSecimHatasi(f"'{ad}' adında bir indirim yok.")
 
     def _indirim_secenekleri(self) -> list[IndirimStratejisi]:

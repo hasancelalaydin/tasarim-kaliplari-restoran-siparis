@@ -10,7 +10,7 @@ Proje klasöründe:
 python -m unittest discover -s tests -v
 ```
 
-Beklenen sonuç: `Ran 102 tests ... OK`
+Beklenen sonuç: `Ran 103 tests ... OK`
 
 Tek bir dosyayı çalıştırmak için, örneğin: `python -m unittest discover -s tests -p test_durum.py -v`
 
@@ -24,7 +24,7 @@ Tek bir dosyayı çalıştırmak için, örneğin: `python -m unittest discover 
 | `tests/test_indirim.py` | Strategy | 6 | İndirimsiz, öğrenci, kupon ve saatlik kampanya hesapları; stratejinin çalışma anında değişmesi; teslimat ücretinin indirimden sonra eklenmesi. |
 | `tests/test_bildirim.py` | Observer | 4 | Her durum değişikliğinde müşteri, mutfak ve kuryeye bildirim gitmesi; kuryenin gel-al siparişini dinlememesi; çıkarılan gözlemcinin bildirim almaması; mutfağın kombo menünün içindeki ürünleri adetleriyle görmesi. |
 | `tests/test_defter.py` | Singleton | 7 | Her çağrıda aynı defterin dönmesi; numaraların tüm sipariş türlerinde sıralı ve tekrarsız verilmesi; oluşturulan siparişin deftere işlenmesi; olmayan numarada hata; açık sipariş listesine teslim ve iptal edilenlerin girmemesi; durum özeti; yeni günde numaranın 1'den başlaması. |
-| `tests/test_komut.py` | Command | 17 | Ürün eklemenin ve çıkarmanın geri alınması; geri almanın sondan başa ilerlemesi; siparişte olmayan ürünün çıkarılamaması; indirim geri alınınca önceki stratejinin dönmesi; mutfağa gönderme, teslim ve iptalden sonra geri alınamaması; reddedilen komutun ve reddedilen ödemenin geçmişe yazılmaması; ödemenin indirimli tutardan alınması; aynı siparişin iki kez, boş ya da iptal edilmiş siparişin hiç ödenememesi; paket servisin kuryeye verilip teslim edilmesi; gel-al siparişinin kuryeye verilememesi; kombo menünün tek ürün gibi eklenip çıkarılması; boş terminalde geri alma; işlem geçmişinin sırası. |
+| `tests/test_komut.py` | Command | 18 | Ürün eklemenin ve çıkarmanın geri alınması; geri almanın sondan başa ilerlemesi; siparişte olmayan ürünün çıkarılamaması; indirim geri alınınca önceki stratejinin dönmesi; ödenen siparişin indiriminin değişmemesi; mutfağa gönderme, teslim ve iptalden sonra geri alınamaması; reddedilen komutun ve reddedilen ödemenin geçmişe yazılmaması; ödemenin indirimli tutardan alınması; aynı siparişin iki kez, boş ya da iptal edilmiş siparişin hiç ödenememesi; paket servisin kuryeye verilip teslim edilmesi; gel-al siparişinin kuryeye verilememesi; kombo menünün tek ürün gibi eklenip çıkarılması; boş terminalde geri alma; işlem geçmişinin sırası. |
 | `tests/test_menu_ogeleri.py` | Composite | 10 | Tek ürünün kendi fiyatını ve kendini vermesi; kombo fiyatının parçalardan kombo indirimiyle hesaplanması; kombo içine kombo konması ve içeriğin tek ürünlere açılması; ürün ve kombonun aynı şekilde kullanılması; indirimsiz kombo; kombonun kendini ya da üst menüsünü içerememesi; kombodan öğe çıkarma; satırların ağaç gibi girintili yazılması; geçersiz indirim oranı. |
 | `tests/test_katalog.py` | Composite | 6 | Ürünün adıyla bulunması; menüde olmayan üründe hata; Aile Menüsü'nün diğer kombolardan oluşması ve fiyatı; her kombonun parçalarından ucuz olması; komboların her seferinde yeni oluşturulması; menüde komboların ürünlerden sonra gelmesi. |
 | `tests/test_fis.py` | Composite + Strategy | 5 | Kombonun fişte içindekilerle görünmesi; indirim ve teslimatın ayrı satırlarda yazılması; kuponun ara toplamdan fazla düşülmemesi; ödenen siparişte ödenen tutar; boş sipariş. |
